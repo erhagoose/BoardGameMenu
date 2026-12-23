@@ -1,3 +1,4 @@
+import { StarPicker } from './stars'
 import { PlayerSelect } from './player-select'
 import { Devices } from './family'
 import React, { useState, useEffect, useRef } from 'react'
@@ -378,8 +379,7 @@ export function Editor({ game, close, done, back }) {
     if (!adding.current) return
     adding.current = false
     const field = lastScore.current
-    field.focus({ preventScroll: true })
-    field.select()
+    field.querySelector('input').focus({ preventScroll: true })
     field.scrollIntoView({ block: 'center' })
   }, [g.ratings.length])
   const rate = (i, v) => patch({ ratings: g.ratings.map((r, j) => (i === j ? { ...r, ...v } : r)) })
@@ -419,7 +419,6 @@ export function Editor({ game, close, done, back }) {
               max: +g.max,
               minutes: +g.minutes,
               scoring: g.scoring ? numericRules(g.scoring) : null,
-              ratings: g.ratings.map((r) => ({ ...r, like: +r.like })),
             }
             const saved = await request(g.id ? 'games/' + g.id : 'games', body, g.id ? 'PUT' : 'POST')
             await done(
@@ -527,14 +526,14 @@ export function Editor({ game, close, done, back }) {
             ratings={g.ratings}
             onPick={(p) => {
               adding.current = true
-              patch({ ratings: [...g.ratings, { name: p.name, playerId: p.id ?? null, like: 5 }] })
+              patch({ ratings: [...g.ratings, { name: p.name, playerId: p.id ?? null, like: null }] })
             }}
           >
             <UserRoundPlus />
             添加评分
           </PlayerSelect>
         </div>
-        <small>按人记录喜爱度（1–5 分），未评分时无需添加。</small>
+        <small>点星星左半边选半星，右半边选整星。</small>
         {g.ratings.map((r, i) => (
           <div className="rateRow" key={i}>
             <PlayerSelect
@@ -543,19 +542,12 @@ export function Editor({ game, close, done, back }) {
               ratings={g.ratings.filter((_, j) => j !== i)}
               onPick={(p) => rate(i, { name: p.name, playerId: p.id ?? null })}
             />
-            <label>
-              喜爱度
-              <input
-                required
-                min={1}
-                max={5}
-                ref={i === g.ratings.length - 1 ? lastScore : null}
-                step=".1"
-                type="number"
-                value={r.like}
-                onChange={(e) => rate(i, { like: e.target.value })}
-              />
-            </label>
+            <StarPicker
+              fieldRef={i === g.ratings.length - 1 ? lastScore : null}
+              name={r.name}
+              value={r.like}
+              onChange={(like) => rate(i, { like })}
+            />
             <button
               className="icon red"
               aria-label="移除评分"

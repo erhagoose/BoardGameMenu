@@ -1,4 +1,5 @@
 import { Avatar, lookup, Profiles, SponsorFilter } from './profiles'
+import { Stars } from './stars'
 import { PlayerAdmin } from './player-admin'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,7 +25,6 @@ import {
   PenLine,
   Trash2,
   Info,
-  Star,
   ChevronLeft,
 } from 'lucide-react'
 import {
@@ -207,7 +207,7 @@ function Details({
         </h4>
         {g.ratings.length ? (
           <>
-            <small>喜爱度满分 5 分。</small>
+            <small>喜爱度满分 5 星。</small>
             {g.ratings.map((r) => (
               <div className="review" key={r.name}>
                 <Avatar
@@ -218,7 +218,7 @@ function Details({
                   }
                 />
                 <span className="review-name">{r.name}</span>
-                <Star size={15} fill="currentColor" /> {r.like.toFixed(1)}
+                <Stars value={r.like} /> <b>{r.like.toFixed(1)}</b>
               </div>
             ))}
           </>

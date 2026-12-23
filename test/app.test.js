@@ -55,7 +55,9 @@ test('joint filters, score averages and open ranges', () => {
   assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0' })
 })
 test('rating order compares unrounded averages and ranks unrated games last', () => {
-  const games = [[], [4], [4, 4, 4.1]].map((scores) => ({ ratings: scores.map((like) => ({ like })) }))
+  const games = [[], [4], [...Array(10).fill(4), 4.5]].map((scores) => ({
+    ratings: scores.map((like) => ({ like })),
+  }))
   const f = { order: 'like', genres: [], limits: [], q: '' }
   assert.equal(stats(games[1]).like, stats(games[2]).like)
   assert.deepEqual(selectGames(games, f, []), [games[2], games[1], games[0]])
@@ -116,6 +118,30 @@ test('v1.3 sponsor migration keeps scores and links matching names once across r
     all(),
     rows.map((r) => (r.sponsor ? { ...r, sponsorId: player.id } : r)),
   )
+})
+test('legacy player and guest ratings round to half stars once without changing metadata', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  db.exec('CREATE TABLE games(id TEXT PRIMARY KEY,body TEXT)')
+  const game = {
+    id: 'test',
+    savedOn: '2026-01-01',
+    ratings: [
+      { name: '甲', playerId: 'existing', like: 4.6, replay: 88 },
+      { name: '乙', playerId: null, like: 4.75 },
+      { name: '丙', like: 2.24 },
+      { name: '丁', like: 2.25 },
+    ],
+  }
+  db.prepare('INSERT INTO games VALUES(?,?)').run(game.id, JSON.stringify(game))
+  const all = () => [JSON.parse(db.prepare('SELECT body FROM games').get().body)]
+  const start = () => installPlayers({ get() {}, put() {}, post() {}, delete() {} }, { db, all })
+  start()
+  const expected = game.ratings.map((r, i) => ({ ...r, like: [4.5, 5, 2, 2.5][i] }))
+  assert.deepEqual(all(), [{ ...game, ratings: expected }])
+  start()
+  assert.deepEqual(all(), [{ ...game, ratings: expected }])
+  assert.ok(examples.every((g) => g.ratings.every((r) => Number.isInteger(r.like * 2))))
 })
 test('isolated LAN service', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'shelf-test-'))
@@ -235,6 +261,27 @@ test('isolated LAN service', async (t) => {
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
   })
+  await t.test('rating endpoints enforce ten half-star steps and restore old decimals', async () => {
+    const game = (await api('library')).games[0]
+    const save = (ratings, status = 200) => api('games/' + id, { ...game, ratings }, status, 'PUT')
+    for (const like of [0, 0.1, 1.2, 4.75, 5.5, null, '5']) await save([{ name: '甲', like }], 400)
+    const steps = Array.from({ length: 10 }, (_, i) => ({ name: '玩家' + i, like: (i + 1) / 2 }))
+    assert.deepEqual(
+      (await save(steps)).ratings.map((r) => r.like),
+      steps.map((r) => r.like),
+    )
+    const legacy = structuredClone(backup)
+    legacy.games[0].ratings[0].like = 4.3
+    legacy.games[0].ratings[1].like = 4.8
+    await api('restore', legacy)
+    const restored = (await api('library')).games[0]
+    assert.deepEqual(
+      restored.ratings.map((r) => r.like),
+      [4.5, 5],
+    )
+    assert.equal(restored.ratings[0].replay, 90)
+    await api('restore', backup)
+  })
   await t.test('shared order rejects stale and invalid moves and survives backups', async () => {
     const other = await api('games', gameData(148228), 201)
     const before = [other.id, id],
@@ -313,7 +360,7 @@ test('isolated LAN service', async (t) => {
       const game = (await api('library')).games[0]
       const path = 'games/' + game.id
       const reviewer = await api('players', { name: '阿星' }, 201)
-      const linked = { playerId: reviewer.id, name: '阿星', like: 4.6 }
+      const linked = { playerId: reviewer.id, name: '阿星', like: 4.5 }
       const save = (ratings, status = 200) => api(path, { ...game, ratings }, status, 'PUT')
       await save([...game.ratings, linked, { ...linked, name: '另一个名字' }], 409)
       await save([{ ...linked, playerId: 'missing' }], 404)
@@ -326,7 +373,7 @@ test('isolated LAN service', async (t) => {
       await api('players/' + reviewer.id, {}, 200, 'DELETE')
       const replacement = await api('players', { name: '星星' }, 201)
       const frozen = (await api('library')).games[0].ratings
-      assert.deepEqual((await save(frozen)).ratings.at(-1), { name: '星星', like: 4.6, playerId: null })
+      assert.deepEqual((await save(frozen)).ratings.at(-1), { name: '星星', like: 4.5, playerId: null })
       await api('players/' + replacement.id, {}, 200, 'DELETE')
       await save(game.ratings)
     },

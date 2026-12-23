@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { Converter } from 'opencc-js'
-import { clean } from '../shared.js'
+import { clean, halfStars } from '../shared.js'
 import { samples } from './demo.js'
 const read = (file) => readFileSync(new URL(file, import.meta.url))
 const names = new Map(
@@ -81,8 +81,8 @@ export const examples = samples.map(([id, , minutes, like, replay]) => ({
   id: 'demo-' + id,
   minutes,
   ratings: [
-    { name: '小林', like: +(like - 0.1).toFixed(1), replay: replay - 3 },
-    { name: '阿禾', like: +(like + 0.1).toFixed(1), replay: replay + 3 },
+    { name: '小林', like: halfStars(like - 0.1), replay: replay - 3 },
+    { name: '阿禾', like: halfStars(like + 0.1), replay: replay + 3 },
   ],
 }))
 let indexed, convert

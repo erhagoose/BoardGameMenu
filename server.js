@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { examples, search, count, localCover, imageURL, gameData } from './catalog/index.js'
 import { checkRules, validProjection } from './scoring.js'
-import { types, clean, inShelfOrder } from './shared.js'
+import { types, clean, inShelfOrder, halfStars } from './shared.js'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const app = express()
@@ -195,7 +195,7 @@ function num(v, min, max) {
   if (!Number.isInteger(v) || v < min || v > max) fail('请检查人数、时长或评分是否在范围内')
   return v
 }
-async function validate(b, id) {
+async function validate(b, id, { restore = false } = {}) {
   if (!b || !types.includes(b.type) || !Array.isArray(b.ratings) || b.ratings.length > 100)
     fail('游戏类型或评分列表无效')
   const g = {
@@ -210,13 +210,18 @@ async function validate(b, id) {
     sponsor: str(b.sponsor ?? '', 24),
     type: b.type,
     ratings: b.ratings.map((r) => {
-      if (typeof r?.like !== 'number' || !(r.like >= 1 && r.like <= 5)) fail('喜爱度应为 1 到 5 分')
+      if (
+        typeof r?.like !== 'number' ||
+        !(r.like >= 0.5 && r.like <= 5) ||
+        (!restore && !Number.isInteger(r.like * 2))
+      )
+        fail('喜爱度应为 0.5 到 5 星，每半星一档')
       return {
         name: str(r.name, 24, true),
         ...(r.playerId === undefined
           ? {}
           : { playerId: r.playerId === null ? null : str(r.playerId, 36, true) }),
-        like: Math.round(r.like * 10) / 10,
+        like: halfStars(r.like),
         // Retain replay values from older ratings and backups without inventing new ones.
         ...(r.replay === undefined ? {} : { replay: num(r.replay, 0, 100) }),
       }
@@ -334,7 +339,9 @@ app.post('/api/restore', async (req, res) => {
   const players = version === 2 ? await profiles.prepareRestore(req.body.players) : null
   const restored = []
   for (const row of games) {
-    const g = await validate(row, /^[a-f0-9-]{36}$/.test(row?.id) ? row.id : randomUUID())
+    const g = await validate(row, /^[a-f0-9-]{36}$/.test(row?.id) ? row.id : randomUUID(), {
+      restore: true,
+    })
     if (restored.some((r) => r.id === g.id)) fail('重复游戏编号')
     for (const k of ['addedOn', 'savedOn']) if (validDay(row[k])) g[k] = row[k]
     distinct(g, restored)

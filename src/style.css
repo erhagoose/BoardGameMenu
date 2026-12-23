@@ -1118,9 +1118,42 @@ hr {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.review svg.lucide {
-  color: #f1ac22;
-  width: 16px;
+.star-strip {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  pointer-events: none;
+}
+.star-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20%;
+  color: #d9dfdc;
+}
+.star-cell svg.lucide {
+  grid-area: 1 / 1;
+  width: 86%;
+  height: auto;
+  stroke-width: 1.35;
+}
+.star-cell .star-full,
+.star-cell .star-half {
+  color: #f4a91c;
+}
+.star-cell .star-half {
+  clip-path: inset(0 50% 0 0);
+}
+.review .star-strip {
+  width: 104px;
+  flex: none;
+}
+.review b,
+.star-control b {
+  min-width: 2em;
+  text-align: right;
+  color: #85550c;
+  font-variant-numeric: tabular-nums;
 }
 .lookup {
   width: min(520px, 94vw);
@@ -1205,12 +1238,56 @@ hr {
   grid-template-columns: repeat(3, 1fr);
 }
 .rateRow {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(228px, 1fr) auto;
   align-items: end;
   margin-top: 12px;
 }
-.rateRow label {
+.star-field {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 550;
+  color: #364e45;
+}
+.star-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 43px;
+  margin-top: 6px;
+  padding: 0 11px 0 6px;
+  border: 1px solid #efe6d2;
+  border-radius: 10px;
+  background: #fffbf2;
+}
+.star-picker {
+  display: flex;
+  flex: 1;
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  touch-action: manipulation;
+}
+.star-picker:has(:focus-visible) {
+  outline: 2px solid var(--green);
+}
+.star-picker .star-strip {
+  position: absolute;
+  inset: 0;
+}
+.star-picker svg.lucide {
+  max-width: 32px;
+}
+.editor .star-picker input[type='radio'] {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
   margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .rateHeader {
   justify-content: space-between;
@@ -1968,7 +2045,7 @@ body:has(.remote) footer {
   .rateRow .icon {
     width: 26px;
   }
-  .rateRow label {
+  .star-field {
     font-size: 13px;
   }
   dialog form input:not([hidden]),
@@ -2174,4 +2251,23 @@ body:has(.remote) footer {
 .movable .card.sortable-fallback {
   opacity: 0.96 !important;
   transition: none;
+}
+
+@media (max-width: 520px) {
+  .rateRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .rateRow .star-field {
+    grid-area: 2 / 1 / 3 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .star-control {
+    flex: 1;
+    margin: 0;
+    min-width: 0;
+  }
 }

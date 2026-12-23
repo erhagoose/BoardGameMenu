@@ -162,7 +162,7 @@ export function Rating({ game, expanded = false }) {
   const player = lookup(useProfiles(), game.sponsor, game.sponsorId) || { name: game.sponsor }
   return (
     <div className="scores">
-      <span title="喜爱度 · 满分 5 分">
+      <span title="喜爱度 · 满分 5 星">
         <Star size={16} fill="currentColor" />
         {like || '—'}
         {expanded && <small>喜爱度</small>}

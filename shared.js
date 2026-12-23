@@ -1,4 +1,5 @@
 export const types = ['策略', '家庭', '聚会', '卡牌', '推理', '合作', '抽象', '冒险', '其他']
+export const halfStars = (value) => Math.round(value * 2) / 2
 function average({ ratings }) {
   return ratings.length ? ratings.reduce((sum, r) => sum + r.like, 0) / ratings.length : null
 }

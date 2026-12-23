@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
+import { halfStars } from './shared.js'
 
 export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
   db.exec(
@@ -63,6 +64,12 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
     }
     for (const game of games) {
       for (const rating of game.ratings) {
+        // Normalize even reviews that already have a player ID. Preserve dates and legacy fields.
+        const rounded = halfStars(rating.like)
+        if (rounded !== rating.like) {
+          rating.like = rounded
+          changed.add(game)
+        }
         if (rating.playerId !== undefined) continue
         const profile = byName.get(rating.name)
         if (!profile) continue
