@@ -193,6 +193,7 @@ test('isolated LAN service', async (t) => {
       'PUT',
     )
     assert.equal(edited.sponsor, '小夏')
+    assert.equal(edited.ratings[1].playerId, edited.sponsorId)
     assert.equal(edited.ratings[0].replay, 90)
     assert.ok(!Object.hasOwn(edited.ratings[1], 'replay'))
     assert.equal(edited.addedOn, saved.addedOn)
@@ -228,7 +229,9 @@ test('isolated LAN service', async (t) => {
       await api(url, {}, 409, 'DELETE')
       const renamed = await api(url, { name: '夏夏' }, 200, 'PUT')
       assert.equal(renamed.avatar, profile.avatar)
-      assert.equal((await api('library')).games[0].sponsor, '夏夏')
+      const updated = (await api('library')).games[0]
+      assert.equal(updated.sponsor, '夏夏')
+      assert.deepEqual(updated.ratings[1], { name: '夏夏', playerId: sponsor.id, like: 5 })
       await api(url, { name: '小夏' }, 200, 'PUT')
       backup = await api('backup')
       assert.equal(backup.version, 2)
@@ -246,6 +249,30 @@ test('isolated LAN service', async (t) => {
       assert.equal((await fetch(root + restored[0].avatar)).status, 200)
       await api('restore', { version: 1, games: backup.games })
       assert.deepEqual((await api('library')).players, restored)
+    },
+  )
+  await t.test(
+    'profile-linked ratings reject duplicates and keep their scores after deletion',
+    async () => {
+      const game = (await api('library')).games[0]
+      const path = 'games/' + game.id
+      const reviewer = await api('players', { name: '阿星' }, 201)
+      const linked = { playerId: reviewer.id, name: '阿星', like: 4.6 }
+      const save = (ratings, status = 200) => api(path, { ...game, ratings }, status, 'PUT')
+      await save([...game.ratings, linked, { ...linked, name: '另一个名字' }], 409)
+      await save([{ ...linked, playerId: 'missing' }], 404)
+      const rated = await save([...game.ratings, linked])
+      assert.deepEqual(rated.ratings.at(-1), linked)
+      await api('players/' + reviewer.id, { name: '家人' }, 409, 'PUT')
+      assert.equal((await api('library')).games[0].ratings.at(-1).name, '阿星')
+      await api('players/' + reviewer.id, { name: '星星' }, 200, 'PUT')
+      assert.equal((await api('library')).games[0].ratings.at(-1).name, '星星')
+      await api('players/' + reviewer.id, {}, 200, 'DELETE')
+      const replacement = await api('players', { name: '星星' }, 201)
+      const frozen = (await api('library')).games[0].ratings
+      assert.deepEqual((await save(frozen)).ratings.at(-1), { name: '星星', like: 4.6, playerId: null })
+      await api('players/' + replacement.id, {}, 200, 'DELETE')
+      await save(game.ratings)
     },
   )
   const match = finishMatch(

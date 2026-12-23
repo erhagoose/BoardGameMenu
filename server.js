@@ -209,6 +209,9 @@ async function validate(b, id) {
       if (typeof r?.like !== 'number' || !(r.like >= 1 && r.like <= 5)) fail('喜爱度应为 1 到 5 分')
       return {
         name: str(r.name, 24, true),
+        ...(r.playerId === undefined
+          ? {}
+          : { playerId: r.playerId === null ? null : str(r.playerId, 36, true) }),
         like: Math.round(r.like * 10) / 10,
         // Retain replay values from older ratings and backups without inventing new ones.
         ...(r.replay === undefined ? {} : { replay: num(r.replay, 0, 100) }),

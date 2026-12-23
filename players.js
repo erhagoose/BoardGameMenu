@@ -20,7 +20,7 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
     avatar: revision ? '/api/avatars/' + revision : '',
   })
   const list = () => db.prepare('SELECT id,name,revision FROM players ORDER BY rowid').all().map(summary)
-  const link = (game) => {
+  function linkSponsor(game) {
     if (!game.sponsor) {
       delete game.sponsorId
       return
@@ -29,18 +29,73 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
     game.sponsorId = found?.id || randomUUID()
     if (!found) insert.run(game.sponsorId, game.sponsor, null, null)
   }
-  // Migrate only real library entries. Identical sponsor names share a single profile.
+  function linkRatings(game) {
+    for (const rating of game.ratings) {
+      // A null ID is a detached rating. Never attribute it to a reused nickname.
+      if (rating.playerId === null) continue
+      if (rating.playerId) {
+        const player = get(rating.playerId)
+        rating.name = player.name
+      } else {
+        const profile = byName.get(rating.name)
+        if (profile) rating.playerId = profile.id
+      }
+    }
+    checkNames(game)
+  }
+  function checkNames(game) {
+    if (new Set(game.ratings.map((r) => r.name)).size !== game.ratings.length)
+      fail('《' + game.name + '》已有这个昵称的评分，请先修改评分人。', 409)
+  }
+  function link(game) {
+    linkSponsor(game)
+    linkRatings(game)
+  }
+  // Resolve legacy sponsors before matching any name-only reviews across games.
   db.exec('BEGIN')
   try {
-    for (const game of all()) {
+    const games = all()
+    const changed = new Set()
+    for (const game of games) {
       if (!game.sponsor || game.sponsorId) continue
-      link(game)
-      saveGame.run(JSON.stringify(game), game.id)
+      linkSponsor(game)
+      changed.add(game)
     }
+    for (const game of games) {
+      for (const rating of game.ratings) {
+        if (rating.playerId !== undefined) continue
+        const profile = byName.get(rating.name)
+        if (!profile) continue
+        rating.playerId = profile.id
+        changed.add(game)
+      }
+    }
+    for (const game of changed) saveGame.run(JSON.stringify(game), game.id)
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')
     throw error
+  }
+
+  function updateReferences(id, name) {
+    for (const game of all()) {
+      let changed = false
+      if (game.sponsorId === id) {
+        if (!name) fail('请先在对应桌游中更换或清空赞助人。', 409)
+        game.sponsor = name
+        changed = true
+      }
+      for (const rating of game.ratings) {
+        if (rating.playerId !== id) continue
+        if (name) rating.name = name
+        else rating.playerId = null
+        changed = true
+      }
+      if (changed) {
+        checkNames(game)
+        saveGame.run(JSON.stringify(game), game.id)
+      }
+    }
   }
 
   async function photo(value) {
@@ -86,12 +141,7 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
           id,
         )
       else db.prepare('UPDATE players SET name=? WHERE id=?').run(name, id)
-      if (old.name !== name)
-        for (const game of all()) {
-          if (game.sponsorId !== id) continue
-          game.sponsor = name
-          saveGame.run(JSON.stringify(game), game.id)
-        }
+      if (old.name !== name) updateReferences(id, name)
       db.exec('COMMIT')
     } catch (error) {
       db.exec('ROLLBACK')
@@ -103,8 +153,15 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
   app.put('/api/players/:id', requireAdmin, save)
   app.delete('/api/players/:id', requireAdmin, (req, res) => {
     const { id } = get(req.params.id)
-    if (all().some((g) => g.sponsorId === id)) fail('请先在对应桌游中更换或清空赞助人。', 409)
-    db.prepare('DELETE FROM players WHERE id=?').run(id)
+    db.exec('BEGIN')
+    try {
+      updateReferences(id, null)
+      db.prepare('DELETE FROM players WHERE id=?').run(id)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
     res.json({ ok: true })
   })
 
