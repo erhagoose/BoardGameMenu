@@ -172,6 +172,8 @@ export function Television() {
     [full, setFull] = useState(false),
     [error, alert] = useState('')
   const active = useRef(null)
+  const fullscreenButton = useRef(null)
+  const previousControl = useRef(null)
   useEffect(() => {
     let ended = false,
       timeout,
@@ -239,14 +241,41 @@ export function Television() {
   const visible = shown.slice(index * 8, index * 8 + 8)
   useEffect(() => {
     const key = (e) => {
-      if (state || scoreId !== null) return
-      if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (scoreId !== null && !state) return
+      const focused = document.activeElement
+      const inHeader = focused.closest('.tvHead')
+      const arrow = e.key.startsWith('Arrow')
+      const back = e.key === 'Escape' || e.key === 'Backspace'
+      if (inHeader && (arrow || back)) {
+        e.preventDefault()
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const buttons = Array.from(inHeader.querySelectorAll('button, a[href]'))
+          const direction = e.key === 'ArrowLeft' ? -1 : 1
+          buttons[buttons.indexOf(focused) + direction]?.focus()
+        } else if (!state && (e.key === 'ArrowDown' || back)) {
+          const target = previousControl.current
+          if (target?.isConnected) target.focus()
+          else document.querySelector('.tvDetail button, .tvGrid .titleline button')?.focus()
+        }
+        return
+      }
+      const cards = Array.from(document.querySelectorAll('.tvGrid .titleline button'))
+      const pos = cards.indexOf(focused)
+      // The phone controls the content when paired, but the TV still owns its toolbar.
+      if (arrow && (state || (!detail && !cards.length) || (e.key === 'ArrowUp' && pos < 4))) {
+        e.preventDefault()
+        previousControl.current = !state && (pos >= 0 || focused.closest('.tv-actions')) ? focused : null
+        fullscreenButton.current?.focus()
+        return
+      }
+      if (state) return
+      if (back) {
         e.preventDefault()
         select(null)
         return
       }
       if (detail) {
-        if (e.key.startsWith('Arrow')) {
+        if (arrow) {
           e.preventDefault()
           const controls = Array.from(document.querySelectorAll('.tvDetail button'))
           controls.find((el) => el !== document.activeElement)?.focus()
@@ -256,8 +285,6 @@ export function Television() {
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -4, ArrowDown: 4 }[e.key]
       if (!step) return
       e.preventDefault()
-      const cards = Array.from(document.querySelectorAll('.tv .titleline button'))
-      const pos = cards.indexOf(document.activeElement)
       const next = pos < 0 ? 0 : pos + step
       if (cards[next]) cards[next].focus()
       else if (index + Math.sign(step) >= 0 && index + Math.sign(step) < max) {
@@ -326,7 +353,12 @@ export function Television() {
             断开
           </button>
         )}
-        <button className="icon" aria-label="全屏" onClick={expand}>
+        <button
+          ref={fullscreenButton}
+          className="icon"
+          aria-label={full ? '退出全屏' : '全屏'}
+          onClick={expand}
+        >
           {full ? <Minimize /> : <Expand />}
         </button>
         <a className="icon" aria-label="退出电视模式" href="/">
@@ -384,7 +416,7 @@ export function Television() {
             >
               <ChevronRight />
             </button>
-            <span>{state ? '手机控制中' : '方向键选择 · 确认键查看'}</span>
+            <span>{state ? '手机控制中 · ↑ 全屏按钮' : '首排 ↑ 全屏按钮 · 确认键查看'}</span>
           </div>
         </>
       )}

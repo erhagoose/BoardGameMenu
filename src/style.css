@@ -1286,6 +1286,12 @@ body:has(.remote) footer {
   background: #ffffff20;
   color: var(--gold);
 }
+.tv .tvHead :is(button, a):focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  background: var(--gold);
+  color: var(--dark);
+}
 .tvLink {
   margin-left: auto;
   text-align: right;
