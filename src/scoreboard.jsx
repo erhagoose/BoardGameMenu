@@ -1,5 +1,6 @@
 import { PlayerChoices, useProfiles, identify, withPlayerNames } from './profiles'
 import { SoundButton, useAlarm } from './tv-sound'
+import { TVResults } from './tv-results'
 import { TableTools } from './table-tools'
 import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
@@ -24,7 +25,7 @@ import {
   Users,
   Undo2,
 } from 'lucide-react'
-import { Dialog, request, message } from './common'
+import { Dialog, Logo, request, message } from './common'
 import { Badge, PlayerFace, Leaderboard, RoundTable, points, WinnerNames } from './scoreview'
 import { HistoryDialog } from './history'
 import { useAccess } from './family'
@@ -355,8 +356,15 @@ export function Scoreboard({
   useAlarm(book.timer?.deadline, false, tvSound)
   const draft = book.draft
   const setup = !board || resetting
+  const [details, viewDetails] = useState(false)
+  const results = tvMode && !setup && board.finished && !details
+  function review(showDetails) {
+    viewDetails(showDetails)
+    window.scrollTo(0, 0)
+  }
   useScoreRemote({
     enabled: tvMode,
+    results,
     back,
     setup,
     finished: board?.finished,
@@ -402,6 +410,7 @@ export function Scoreboard({
     }
   }
   function start(active) {
+    viewDetails(false)
     setShare(false)
     const archive = board?.finished ? [board, ...book.archive] : book.archive
     report('')
@@ -456,7 +465,9 @@ export function Scoreboard({
     setError('')
   }
   const dirty = draft.some((v) => v !== '')
+  const resume = () => commit({ active: { ...board, finished: false } })
   const finish = async () => {
+    viewDetails(false)
     const record = { ...finishMatch(board), gameId }
     commit({ active: record, timer: null, draft: emptyScores(board.names.length) })
     close()
@@ -474,8 +485,34 @@ export function Scoreboard({
     }
   }
   return (
-    <div className={tvMode ? 'score-app remote-score' : 'score-app'}>
-      <header>
+    <div className={'score-app' + (tvMode ? ' remote-score' : '') + (results ? ' showing-results' : '')}>
+      {results && (
+        <div className="tv local-results">
+          <div className="tvHead">
+            <button className="icon" aria-label="返回桌游库" onClick={back}>
+              <ArrowLeft />
+            </button>
+            <Logo />
+            <div className="tvLink">{board.playedOn}</div>
+            {tvSound && <SoundButton sound={tvSound} />}
+            <button className="outline" data-results-focus onClick={() => review(true)}>
+              查看明细
+            </button>
+            <button className="outline" onClick={resume}>
+              继续计分
+            </button>
+            <button className="yellow" onClick={() => reset(true)}>
+              <RotateCcw />
+              再来一局
+            </button>
+          </div>
+          <TVResults data={snapshot} />
+          {(unsaved || status) && (
+            <div role="status">{unsaved ? '浏览器存储不可用，请勿关闭页面。' : status}</div>
+          )}
+        </div>
+      )}
+      <header hidden={results}>
         <div className="score-width score-top">
           {back && (
             <button className="icon" aria-label="返回桌游库" onClick={back}>
@@ -486,7 +523,15 @@ export function Scoreboard({
             <Calculator />
             计分板
           </span>
-          {tvMode && <span className="remote-help">↑ ↓ 选择 · ← → 调分 · 确认键前往保存</span>}
+          {tvMode &&
+            (!setup && board.finished ? (
+              <button data-results-focus className="outline" onClick={() => review(false)}>
+                <Trophy />
+                大屏结算
+              </button>
+            ) : (
+              <span className="remote-help">↑ ↓ 选择 · ← → 调分 · 确认键前往保存</span>
+            ))}
           <div className="score-utils">
             {tvSound && <SoundButton sound={tvSound} />}
             <button onClick={() => show({ kind: 'archive' })} aria-label="战绩">
@@ -513,7 +558,7 @@ export function Scoreboard({
           </div>
         </div>
       </header>
-      <main className="score-width">
+      <main className="score-width" hidden={results}>
         <div className="score-banner">
           <div>
             <small>
@@ -607,10 +652,7 @@ export function Scoreboard({
                 <div className="score-panel final-panel">
                   <Result snapshot={snapshot} />
                   {status && <p role="status">{status}</p>}
-                  <button
-                    className="outline"
-                    onClick={() => commit({ active: { ...board, finished: false } })}
-                  >
+                  <button className="outline" onClick={resume}>
                     继续计分
                   </button>
                 </div>
@@ -804,6 +846,9 @@ export function Scoreboard({
 
 export function ScoreTV({ data: projection }) {
   const data = withPlayerNames(projection, useProfiles())
+  return data.finished && data.round > 0 ? <TVResults data={data} /> : <LiveScores data={data} />
+}
+function LiveScores({ data }) {
   const [page, setPage] = useState(0)
   const ordered = standings(data.names, data.values, data.rules.win)
   const pages = Math.ceil(ordered.length / 8)
@@ -819,7 +864,7 @@ export function ScoreTV({ data: projection }) {
         <h1>{data.title}</h1>
         {data.timer && <TVTimer timer={data.timer} names={data.names} playerIds={data.playerIds} />}
         <span>
-          {data.finished ? '对局结束' : '已完成 ' + data.round + ' 轮'} · {ruleText(data.rules)}{' '}
+          已完成 {data.round} 轮 · {ruleText(data.rules)}{' '}
           {pages > 1 && ' · ' + (page + 1) + ' / ' + pages}
         </span>
       </div>

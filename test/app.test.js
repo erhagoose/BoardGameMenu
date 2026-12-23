@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { search, examples, gameData, count } from '../catalog/index.js'
-import { defaults, project, standings, reached, checkRules } from '../scoring.js'
+import { defaults, project, standings, finalStandings, reached, checkRules } from '../scoring.js'
 import { selectGames, stats, inShelfOrder, moveVisible } from '../shared.js'
 
 test('catalog and Chinese aliases', () => {
@@ -484,7 +484,18 @@ test('isolated LAN service', async (t) => {
     const projected = await api(prefix + 'read', { key: viewer })
     assert.ok(Math.abs(projected.state.score.timer.deadline - projected.serverTime - 50000) < 1000)
     assert.equal(projected.state.score.timer.extra, undefined)
-    await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 6, score: null })
+    const finished = { ...score, finished: true }
+    await api(prefix + 'send', {
+      key: control,
+      ids: [],
+      page: 0,
+      rev: 6,
+      score: { ...finished, draft: [100, 200, 300], note: 'private' },
+    })
+    const result = (await api(prefix + 'read', { key: viewer })).state.score
+    assert.deepEqual(result, finished)
+    assert.equal(finalStandings(result).winners[0].name, '乙')
+    await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 7, score: null })
     assert.equal((await api(prefix + 'read', { key: viewer })).state.score, undefined)
     const tool = {
       kind: 'dice',
@@ -495,10 +506,10 @@ test('isolated LAN service', async (t) => {
     }
     const showTool = (tool, rev, status = 200) =>
       api(prefix + 'send', { key: control, ids: [], page: 0, rev, tool }, status)
-    await showTool({ ...tool, dice: [] }, 7, 400)
-    await showTool({ ...tool, history: [1, 2] }, 7)
+    await showTool({ ...tool, dice: [] }, 8, 400)
+    await showTool({ ...tool, history: [1, 2] }, 8)
     assert.deepEqual((await api(prefix + 'read', { key: viewer })).state.tool, tool)
-    await showTool(null, 8)
+    await showTool(null, 9)
     assert.equal((await api(prefix + 'read', { key: viewer })).state.tool, undefined)
     await api('games', {}, 401)
     await api('games/order', { before: [], after: [] }, 401, 'PUT')
@@ -552,4 +563,57 @@ test('negative scores, corrections, tied ranks, high and low scores, ending remi
   assert.deepEqual(project(board).values, [7, 2, 1])
   assert.equal(reached({ end: 'rounds', limit: 3 }, 3, []), true)
   assert.equal(reached({ end: 'manual' }, 10, [100]), false)
+})
+
+test('final TV standings preserve the correct last round and gap for each seat', () => {
+  const snapshot = project({
+    names: ['小林', '阿禾', '南风', '圆圆'],
+    rules: defaults({ bgg: 13 }),
+    rounds: [
+      [1, 4, 2, 0],
+      [0, -1, 4, 3],
+    ],
+    finished: true,
+  })
+  const result = finalStandings(snapshot)
+  assert.deepEqual(
+    result.rows.map(({ name, rank, last, total, gap }) => [name, rank, last, total, gap]),
+    [
+      ['南风', 1, 4, 8, 0],
+      ['阿禾', 2, -1, 5, 3],
+      ['圆圆', 2, 3, 5, 3],
+      ['小林', 4, 0, 3, 5],
+    ],
+  )
+  assert.equal(result.lead, 3)
+  assert.equal(result.winners[0].i, 2)
+  assert.deepEqual(snapshot.names, ['小林', '阿禾', '南风', '圆圆'])
+})
+
+test('low-score ties, all tied and solo results do not invent a second-place margin', () => {
+  const scores = {
+    names: ['甲', '乙', '丙'],
+    rules: { win: 'low' },
+    values: [0, -2, -2],
+    last: [1, 2, 3],
+  }
+  const tied = finalStandings(scores)
+  assert.deepEqual(
+    tied.winners.map((r) => r.name),
+    ['乙', '丙'],
+  )
+  assert.deepEqual(
+    tied.rows.map((r) => [r.rank, r.gap]),
+    [
+      [1, 0],
+      [1, 0],
+      [3, 2],
+    ],
+  )
+  assert.equal(tied.lead, null)
+  assert.equal(finalStandings({ ...scores, values: [-5, -2, 7] }).lead, 3)
+  assert.equal(finalStandings({ ...scores, values: [0, 0, 0] }).winners.length, 3)
+  const solo = finalStandings({ ...scores, names: ['甲'], values: [-8], last: [-8] })
+  assert.equal(solo.lead, null)
+  assert.equal(solo.winners[0].total, -8)
 })

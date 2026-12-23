@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 // In TV mode the d-pad walks the form, with one focus stop per player's score.
-export function useScoreRemote({ enabled, back, setup, finished, round, dialog, hasTimer }) {
+export function useScoreRemote({ enabled, back, setup, finished, round, dialog, hasTimer, results }) {
   useEffect(() => {
     if (!enabled) return
     const root = document.querySelector('.remote-score')
@@ -10,7 +10,7 @@ export function useScoreRemote({ enabled, back, setup, finished, round, dialog, 
     const focus = (selector) => panel.querySelector(selector)?.focus()
     if (modal) focus('.adjust-score input, .actions button.outline, [data-focus]')
     else if (setup) focus('button[type=submit]')
-    else if (finished) focus('.score-banner button')
+    else if (finished) focus('[data-results-focus]')
     else if (
       !root.contains(document.activeElement) ||
       document.activeElement.matches(
@@ -23,7 +23,7 @@ export function useScoreRemote({ enabled, back, setup, finished, round, dialog, 
           : '.score-entry input',
       )
     }
-  }, [enabled, setup, finished, round, dialog, hasTimer])
+  }, [enabled, setup, finished, round, dialog, hasTimer, results])
   useEffect(() => {
     if (!enabled) return
     function key(e) {

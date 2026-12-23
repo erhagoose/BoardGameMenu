@@ -85,6 +85,18 @@ export function standings(names, values, win) {
   })
   return rows
 }
+// Only fields already present in the public TV snapshot participate in the result.
+export function finalStandings({ names, values, rules, last }) {
+  const ordered = standings(names, values, rules.win)
+  const rows = ordered.map((row) => ({
+    ...row,
+    last: last[row.i],
+    gap: Math.abs(row.total - ordered[0].total),
+  }))
+  const winners = rows.filter((row) => row.rank === 1)
+  return { rows, winners, lead: winners.length === 1 && rows.length > 1 ? rows[1].gap : null }
+}
+
 export function project(board) {
   const { title, names, rules, rounds, finished } = board
   return {

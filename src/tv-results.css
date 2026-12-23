@@ -1,0 +1,376 @@
+/* Leave the same space for the TV toolbar on the paired and local boards. */
+.tv-results {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  margin: auto 0;
+  color: #fffdf4;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.22;
+}
+.tv-result-title,
+.tv-result-title > div,
+.tv-results h2,
+.tv-standings th div,
+.champ-portraits,
+.champ-medal {
+  display: flex;
+  align-items: center;
+}
+.tv-result-title {
+  gap: 1.6vw;
+  margin-bottom: 3vh;
+}
+.tv-result-title h1 {
+  font-size: min(3.3vw, 6.3vh);
+  margin-right: auto;
+}
+.tv-result-title h1,
+.champ-person b,
+.tv-standings th b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-result-title > span {
+  background: #fff2;
+  border: 1px solid #ffffff29;
+  border-radius: 3em;
+  padding: 0.4em 0.85em;
+  font-size: 1.35vw;
+  color: #dcf7e9;
+  white-space: nowrap;
+}
+.tv-result-title > div {
+  flex: none;
+  gap: 0.5vw;
+  font-size: min(1.72vw, 3.5vh);
+  color: #e3f2e8;
+}
+.tv-results svg.lucide {
+  width: 1.1em;
+  height: 1.1em;
+}
+.tv-result-title svg.lucide,
+.tv-standings h2 svg.lucide {
+  color: var(--gold);
+}
+.tv-result-body {
+  display: grid;
+  grid-template-columns: 32fr 68fr;
+  gap: 1.75vw;
+  min-height: 63vh;
+}
+.tv-standings,
+.tv-champ {
+  min-width: 0;
+  border-radius: 1.65vw;
+  border: 1px solid #ffffff21;
+  overflow: hidden;
+}
+.tv-results h2 {
+  font-size: min(2vw, 3.9vh);
+  gap: 0.65vw;
+  line-height: 1.3;
+}
+.tv-champ {
+  isolation: isolate;
+  position: relative;
+  padding: 3.7vh 1.5vw;
+  text-align: center;
+  color: #392613;
+  background: radial-gradient(ellipse at 50% 35%, #fff9c9, #ffda7f 65%, #f9b444);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2vh;
+}
+.tv-champ::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 4deg at 50% 41%, #fff2 0deg 10deg, transparent 10deg 20deg);
+  mask-image: radial-gradient(ellipse, black, transparent 75%);
+  z-index: -1;
+}
+.tv-champ::after {
+  content: '';
+  position: absolute;
+  inset: 0.62vw;
+  border: 1px solid #86541440;
+  border-radius: 1.1vw;
+  pointer-events: none;
+}
+.tv-champ h2 {
+  justify-content: center;
+  color: #714109;
+  letter-spacing: 0.07em;
+}
+.tv-champ h2 svg.lucide {
+  fill: #ffb62c;
+}
+.champ-portraits {
+  justify-content: center;
+  flex-wrap: wrap;
+  align-content: center;
+  width: 100%;
+  flex: 1;
+  row-gap: 2vh;
+}
+.champ-person {
+  width: 50%;
+  min-width: 0;
+  padding: 0 0.25vw;
+}
+.champ-portraits.count-1 .champ-person {
+  width: 100%;
+}
+.champ-medal {
+  --diameter: min(5vw, 9vh);
+  width: var(--diameter);
+  height: var(--diameter);
+  margin: 1.8vh auto 1vh;
+  justify-content: center;
+  position: relative;
+}
+.count-1 .champ-medal {
+  --diameter: min(10.5vw, 18vh);
+  margin: 4.5vh auto 3vh;
+}
+.count-2 .champ-medal {
+  --diameter: min(8vw, 13vh);
+}
+.champ-medal .portrait {
+  background: #125244;
+  color: #fff4ce;
+  font-size: calc(var(--diameter) * 0.46);
+  border: calc(var(--diameter) * 0.036) solid #fff9dc;
+  box-shadow:
+    0 0 0 0.2vw #e99d29,
+    0 0.4vw 1vw #804a1729;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.champ-medal svg.lucide {
+  position: absolute;
+  top: -0.36em;
+  font-size: calc(var(--diameter) * 0.5);
+  color: #884916;
+  fill: #ffb51b;
+  stroke-width: 1.6;
+  transform: translateY(-39%) rotate(-9deg);
+}
+.champ-medal .victory-leaves {
+  position: absolute;
+  width: 212%;
+  height: auto;
+  fill: currentColor;
+  color: #b97718;
+}
+.champ-medal svg.glint {
+  font-size: calc(var(--diameter) * 0.19);
+  fill: #fffdf0;
+  color: #fffdf0;
+}
+.champ-medal .glint.left {
+  top: 0;
+  left: -66%;
+}
+.champ-medal .glint.right {
+  top: 16%;
+  right: -81%;
+}
+.champ-person b {
+  display: block;
+  font-size: min(1.95vw, 3.55vh);
+}
+.count-1 .champ-person b {
+  font-size: min(3vw, 5.7vh);
+}
+.champ-total {
+  font-size: min(2vw, 3.4vh);
+  font-weight: 650;
+  line-height: 1;
+}
+.champ-total strong {
+  font-size: min(5vw, 8.9vh);
+  letter-spacing: -0.04em;
+}
+.champ-total strong.long-score {
+  font-size: min(2.65vw, 5vh);
+}
+.champ-note {
+  margin-top: 0.85vh;
+  color: #693d0a;
+  font-weight: 550;
+  font-size: min(1.5vw, 3.25vh);
+}
+.tv-standings {
+  background: linear-gradient(145deg, #1a5145, #133f36);
+  padding: 2.7vh 1.6vw;
+  display: flex;
+  flex-direction: column;
+}
+.tv-standings h2 {
+  margin: 0 0.5vw 1.5vh;
+}
+.tv-standings h2 span {
+  margin-left: auto;
+  color: #c2ddd2;
+  font-size: 1.3vw;
+  font-weight: 500;
+}
+.tv-standings table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: right;
+  font-size: min(1.95vw, 3.8vh);
+  margin-block: auto;
+}
+.tv-standings th,
+.tv-standings td {
+  padding: 0 0.65vw;
+  border: 0;
+  white-space: nowrap;
+}
+.tv-standings thead th {
+  font-size: min(1.45vw, 2.8vh);
+  color: #bfdbd1;
+  height: 5.5vh;
+  font-weight: 500;
+}
+.tv-standings tr > :first-child {
+  width: 11%;
+  text-align: center;
+}
+.tv-standings tr > :nth-child(2) {
+  width: 33%;
+  text-align: left;
+}
+.tv-standings tr > :nth-child(3) {
+  width: 17%;
+}
+.tv-standings tr > :last-child {
+  width: 20%;
+  padding-right: 1.35vw;
+}
+.tv-standings tbody tr {
+  height: 9.25vh;
+}
+.tv-standings tbody tr + tr > * {
+  border-top: 1px solid #ffffff17;
+}
+.tv-standings tbody .winning + .winning > * {
+  border-top-color: #bd872e70;
+}
+
+.tv-standings tbody .winning {
+  color: #352512;
+  background: #ffda80;
+}
+.tv-standings .winning:first-child td:first-child {
+  border-top-left-radius: 0.8vw;
+}
+.tv-standings .winning:first-child td:last-child {
+  border-top-right-radius: 0.8vw;
+}
+.tv-standings .last-winner td:first-child {
+  border-bottom-left-radius: 0.8vw;
+}
+.tv-standings .last-winner td:last-child {
+  border-bottom-right-radius: 0.8vw;
+}
+.tv-standings tbody td:last-child {
+  font-weight: 750;
+  font-size: 1.25em;
+}
+.tv-standings tbody td:nth-child(4) {
+  opacity: 0.8;
+}
+.tv-standings th div {
+  gap: 0.85vw;
+}
+.tv-standings .portrait {
+  width: min(3.4vw, 6vh);
+  height: min(3.4vw, 6vh);
+  font-size: min(1.65vw, 3vh);
+}
+.tv-standings td [data-rank] {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 1.65em;
+  height: 1.65em;
+  font-size: 0.84em;
+  font-weight: 750;
+}
+.tv-standings [data-rank='1'] {
+  background: #754515;
+  color: #fff6cf;
+}
+.tv-standings [data-rank='2'] {
+  background: #dce6eb;
+  color: #2f484f;
+}
+.tv-standings [data-rank='3'] {
+  background: #eab48a;
+  color: #55341c;
+}
+.tv-standings .dense {
+  font-size: min(1.72vw, 3.3vh);
+}
+.tv-standings .dense tbody tr {
+  height: 5.98vh;
+}
+.tv-standings .dense .portrait {
+  width: 4.35vh;
+  height: 4.35vh;
+  font-size: 2.3vh;
+}
+.local-results .tvLink {
+  font-size: 1.3vw;
+}
+.local-results [role='status'] {
+  text-align: center;
+  font-size: 1.35vw;
+  color: #fff0bd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tv-champ {
+    animation: tv-award 0.45s ease-out;
+  }
+  @keyframes tv-award {
+    from {
+      opacity: 0;
+      transform: translateY(2vh);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.score-app.showing-results {
+  padding: 0;
+}
+.tv-standings td .big-total {
+  font-size: min(1.35vw, 3vh);
+}
+.tv-standings td .huge-total {
+  font-size: min(0.92vw, 1.85vh);
+}
+@media (max-width: 900px) {
+  .local-results .tvHead button:not(.icon) {
+    font-size: 1.7vw;
+    height: 4.8vw;
+    padding: 0 1.45vw;
+  }
+  .local-results .tvHead .tvLink {
+    font-size: 1.45vw;
+  }
+}

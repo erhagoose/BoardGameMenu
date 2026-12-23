@@ -62,7 +62,7 @@ npm start
 
 手机上，南风这轮的 **+1** 还在草稿里。电视上，南风仍是 **6 分**。点「保存本轮」后，大家才会看到新排名。也可以只用电视遥控器选游戏、调分和保存。
 
-[查看完整操作说明](docs/usage.md) · [电脑计分界面](docs/images/score.png) · [对局结算示例](docs/images/result.png)
+[查看完整操作说明](docs/usage.md) · [电脑计分界面](docs/images/score.png) · [电视冠军页](docs/images/tv-results.png) · [每轮明细](docs/images/result.png)
 
 ## 数据放在哪里
 
