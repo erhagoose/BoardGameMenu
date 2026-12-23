@@ -1,9 +1,9 @@
 import { Devices } from './family'
-import { ShieldCheck } from 'lucide-react'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Plus,
   Trash2,
+  ShieldCheck,
   ImagePlus,
   ChevronDown,
   ChevronRight,

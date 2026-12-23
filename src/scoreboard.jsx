@@ -360,6 +360,7 @@ export function Scoreboard({
     }
   }
   function start(active) {
+    setShare(false)
     const archive = board?.finished ? [board, ...book.archive] : book.archive
     report('')
     commit({
@@ -416,6 +417,7 @@ export function Scoreboard({
     close()
     window.scrollTo(0, 0)
     report('')
+    setShare(false)
     if (share && access) {
       report('正在保存到家庭…')
       try {
@@ -694,8 +696,8 @@ export function Scoreboard({
           ) : (
             <p>将按已保存的 {board.rounds.length} 轮得分结算。结束后仍可继续计分。</p>
           )}
+          <small>按本机日期 {localDay()} 记入战绩。</small>
           <div className="actions">
-            <small>按本机日期 {localDay()} 记入战绩。</small>
             {access && (
               <label className="share-check">
                 <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />

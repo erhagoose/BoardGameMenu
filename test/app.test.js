@@ -1,4 +1,4 @@
-import { localDay } from '../records.js'
+import { finishMatch, saveRound, localDay } from '../records.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -108,6 +108,8 @@ test('isolated LAN service', async (t) => {
     await api('games/no', {}, 401, 'DELETE')
     await api('search?q=abc', null, 401)
     await api('backup', null, 401)
+    await api('records', null, 403)
+    await api('scorers', null, 401)
     await api('login', { password }, 403)
     await api('login', { password, setup: true }, 403, 'POST', { Origin: 'http://other.invalid' })
     await api('login', { password, setup: true })
@@ -148,6 +150,26 @@ test('isolated LAN service', async (t) => {
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
   })
+  const match = finishMatch(
+    saveRound(
+      {
+        title: '年度聚会',
+        gameId: id,
+        names: ['A', 'B', 'C'],
+        started: Date.now(),
+        rules: scoring,
+        rounds: [],
+      },
+      [4, 2, 5],
+      0,
+    ),
+  )
+  await t.test('save family history independently of the library', async () => {
+    const saved = await api('records', { record: match })
+    assert.equal(saved.author, '管理员')
+    assert.deepEqual(saved.roundDates, match.roundDates)
+    assert.equal(saved.playedOn, match.playedOn)
+  })
   await t.test('restart, sign-in, delete, restore and sign-out', async () => {
     await stop()
     await boot()
@@ -163,7 +185,11 @@ test('isolated LAN service', async (t) => {
     assert.equal((await api('library')).games[0].addedOn, '2024-02-29')
     assert.equal((await api('library')).games[0].id, id)
     assert.deepEqual((await api('library')).games[0].scoring, scoring)
+    const [persisted] = await api('records')
+    assert.equal(persisted.id, match.id)
+    assert.deepEqual(persisted.values, [6, 4, 7])
     await api('logout', {})
+    await api('records', null, 403)
     await api('games/' + id, {}, 401, 'DELETE')
   })
   await t.test('TV pairing is isolated and revocable', async () => {

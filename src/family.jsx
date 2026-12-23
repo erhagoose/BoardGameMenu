@@ -18,9 +18,8 @@ export function useAccess(offline) {
               } catch {}
           }
         })
-        .catch(() => {
-          if (alive) set(null)
-        })
+        // A network interruption must not discard an edit. Every write rechecks access.
+        .catch(() => {})
     }
     refresh()
     const timer = setInterval(refresh, 5000)
@@ -41,6 +40,7 @@ export function PairScoreDevice() {
     }
   })
   const [now, clock] = useState(Date.now())
+  const [sending, send] = useState(false)
   useEffect(() => {
     const id = setInterval(() => clock(Date.now()), 1000)
     return () => clearInterval(id)
@@ -48,8 +48,10 @@ export function PairScoreDevice() {
   const apply = async (e) => {
     e.preventDefault()
     const label = new FormData(e.currentTarget).get('label')
+    send(true)
     try {
       const next = { ...(await request('scorers/request', { label })), label }
+      clock(Date.now())
       set(next)
       warn('')
       try {
@@ -57,6 +59,8 @@ export function PairScoreDevice() {
       } catch {}
     } catch (err) {
       warn(message(err))
+    } finally {
+      send(false)
     }
   }
   return (
@@ -82,7 +86,9 @@ export function PairScoreDevice() {
             aria-label="设备名称"
             placeholder="设备名称，例如客厅电视"
           />
-          <button className="primary">获取申请码</button>
+          <button disabled={sending} className="primary">
+            获取申请码
+          </button>
         </form>
       )}
       {error && <p className="error">{error}</p>}
