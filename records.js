@@ -1,4 +1,4 @@
-import { checkRules, validScore } from './scoring.js'
+import { checkRules, validScore, validPlayerIds } from './scoring.js'
 // Store the day as observed by the scoring device, independent of later time zone changes.
 export function localDay(time = Date.now()) {
   const date = new Date(time)
@@ -90,6 +90,7 @@ export function validateMatch(b, fail) {
   if (
     !Array.isArray(names) ||
     names.length !== count ||
+    !validPlayerIds(b.playerIds, count) ||
     names.some((n) => !text(n, 24) || !n.trim()) ||
     new Set(names.map((n) => n.trim())).size !== count
   )
@@ -113,6 +114,7 @@ export function validateMatch(b, fail) {
     gameId,
     title: title.trim(),
     names: names.map((n) => n.trim()),
+    ...(b.playerIds ? { playerIds: b.playerIds } : {}),
     started,
     finishedAt,
     playedOn,

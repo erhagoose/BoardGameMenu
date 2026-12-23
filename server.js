@@ -1,3 +1,4 @@
+import { installPlayers } from './players.js'
 import express from 'express'
 import { installFamily } from './family.js'
 import { localDay, validDay } from './records.js'
@@ -90,13 +91,15 @@ app.use((req, res, next) => {
 })
 // Reject unauthorized writes before parsing potentially large images or backups.
 app.use('/api/restore', requireAdmin, express.json({ limit: '100mb' }))
-app.use('/api/games', requireAdmin, express.json({ limit: '12mb' }))
+app.use(['/api/games', '/api/players'], requireAdmin, express.json({ limit: '12mb' }))
 app.use('/api', express.json({ limit: '512kb' }))
+const profiles = installPlayers(app, { db, all, fail, str, requireAdmin })
 app.get('/api/health', (req, res) => res.json({ app: 'boardgamemenu' }))
 app.get('/api/library', (req, res) => {
   const demo = get('official') !== '1'
   res.json({
     games: demo ? examples : all(),
+    players: profiles.list(),
     demo,
     admin: isAdmin(req),
     setup: !get('pass'),
@@ -254,6 +257,7 @@ app.post('/api/games', async (req, res) => {
   distinct(g, all())
   db.exec('BEGIN')
   try {
+    profiles.link(g)
     db.prepare('INSERT INTO games VALUES(?,?)').run(g.id, JSON.stringify(g))
     set('official', '1')
     db.exec('COMMIT')
@@ -270,7 +274,15 @@ app.put('/api/games/:id', async (req, res) => {
   if (previous.addedOn) g.addedOn = previous.addedOn
   g.savedOn = localDay()
   distinct(g, all())
-  db.prepare('UPDATE games SET body=? WHERE id=?').run(JSON.stringify(g), g.id)
+  db.exec('BEGIN')
+  try {
+    profiles.link(g)
+    db.prepare('UPDATE games SET body=? WHERE id=?').run(JSON.stringify(g), g.id)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
   res.json(g)
 })
 app.delete('/api/games/:id', (req, res) => {
@@ -288,12 +300,20 @@ app.get('/api/backup', requireAdmin, (req, res) => {
       g.cover = 'data:image/webp;base64,' + readFileSync(folder + g.cover).toString('base64')
     return g
   })
-  res.attachment('shelf-' + localDay() + '.json').json({ version: 1, games })
+  res
+    .attachment('shelf-' + localDay() + '.json')
+    .json({ version: 2, games, players: profiles.backup(), demo: get('official') !== '1' })
 })
 app.post('/api/restore', async (req, res) => {
   const { games, version } = req.body
-  if (version !== 1 || !Array.isArray(games) || !games.length || games.length > 2000)
+  if (
+    ![1, 2].includes(version) ||
+    !Array.isArray(games) ||
+    (!games.length && !(version === 2 && req.body.players?.length)) ||
+    games.length > 2000
+  )
     fail('备份格式错误或没有游戏')
+  const players = version === 2 ? await profiles.prepareRestore(req.body.players) : null
   const restored = []
   for (const row of games) {
     const g = await validate(row, /^[a-f0-9-]{36}$/.test(row?.id) ? row.id : randomUUID())
@@ -304,10 +324,14 @@ app.post('/api/restore', async (req, res) => {
   }
   db.exec('BEGIN')
   try {
+    if (players) profiles.replace(players)
     db.exec('DELETE FROM games')
     const insert = db.prepare('INSERT INTO games VALUES(?,?)')
-    for (const g of restored.reverse()) insert.run(g.id, JSON.stringify(g))
-    set('official', '1')
+    for (const g of restored.reverse()) {
+      profiles.link(g)
+      insert.run(g.id, JSON.stringify(g))
+    }
+    set('official', !games.length && req.body.demo === true ? '0' : '1')
     db.exec('COMMIT')
   } catch (e) {
     db.exec('ROLLBACK')
@@ -388,6 +412,7 @@ app.post('/api/tv/:code/:action', (req, res) => {
           finished,
           rules: { count, win, end, limit, step, initial },
         }
+        if (req.body.score.playerIds) r.state.score.playerIds = req.body.score.playerIds
         // Rebase the controller deadline so the TV can use its own wall clock.
         if (req.body.score.timer) {
           const { player, duration, left, deadline } = req.body.score.timer
@@ -421,7 +446,7 @@ app.use((err, req, res, next) => {
   res.status(code).json({
     error:
       code === 413
-        ? '文件太大，请缩小封面或备份后重试'
+        ? '文件太大，请缩小图片或备份后重试'
         : code >= 500
           ? '保存失败，请检查服务日志'
           : err.message,

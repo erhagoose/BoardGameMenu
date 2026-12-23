@@ -13,7 +13,7 @@ export const clean = (s) =>
     .replace(/[\s\p{P}\p{M}]/gu, '')
 export const timeRanges = ['30 分钟以内', '31–60 分钟', '61–90 分钟', '90 分钟以上']
 export function selectGames(all, filters, favorites) {
-  const { q, n, genres, limits, order, onlyFav } = filters
+  const { q, n, genres, limits, sponsors = [], order, onlyFav } = filters
   const query = clean(q)
   let result = all.filter(
     (g) =>
@@ -22,6 +22,7 @@ export function selectGames(all, filters, favorites) {
         clean([g.name, g.en, g.alias].join(' ')).includes(query) ||
         clean(g.sponsor || '').includes(query)) &&
       (!n || (g.min <= n && g.max >= n)) &&
+      (!sponsors.length || sponsors.includes(g.sponsorId || g.sponsor || '')) &&
       (!genres.length || genres.includes(g.type)) &&
       (!limits.length || limits.includes(Math.min(3, Math.floor((g.minutes - 1) / 30)))),
   )

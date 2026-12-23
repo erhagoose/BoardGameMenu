@@ -92,6 +92,7 @@ export function project(board) {
     names,
     rules,
     finished,
+    ...(board.playerIds ? { playerIds: board.playerIds } : {}),
     round: rounds.length,
     values: totals(board),
     last: rounds.at(-1) || names.map(() => 0),
@@ -113,6 +114,15 @@ function validTimer(t, count) {
       t.deadline >= 0)
   )
 }
+export function validPlayerIds(ids, count) {
+  if (ids === undefined) return true
+  if (!Array.isArray(ids) || ids.length !== count) return false
+  const known = ids.filter((id) => id !== null)
+  return (
+    known.every((id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id)) &&
+    new Set(known).size === known.length
+  )
+}
 export function validProjection(p) {
   return (
     p &&
@@ -121,6 +131,7 @@ export function validProjection(p) {
     !checkRules(p.rules) &&
     typeof p.finished === 'boolean' &&
     validTimer(p.timer, p.rules.count) &&
+    validPlayerIds(p.playerIds, p.rules.count) &&
     Number.isSafeInteger(p.round) &&
     p.round >= 0 &&
     [p.names, p.values, p.last].every((a) => Array.isArray(a) && a.length === p.rules.count) &&

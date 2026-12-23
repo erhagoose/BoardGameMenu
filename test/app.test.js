@@ -1,5 +1,8 @@
 import { finishMatch, saveRound, localDay } from '../records.js'
 import test from 'node:test'
+import { DatabaseSync } from 'node:sqlite'
+import sharp from 'sharp'
+import { installPlayers } from '../players.js'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
@@ -50,6 +53,41 @@ test('joint filters, score averages and open ranges', () => {
   assert.deepEqual(stats(examples[0]), { like: '4.8' })
   assert.deepEqual(stats({ ratings: [] }), { like: null })
   assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0' })
+})
+test('sponsor filters support multiple profiles, unassigned games and intersecting conditions', () => {
+  const f = { q: '', n: 4, genres: [], limits: [], sponsors: ['b', 'a'] }
+  const games = ['a', 'b', null, 'c'].map((sponsorId, i) => ({
+    sponsorId,
+    min: 2,
+    max: i === 1 ? 3 : 5,
+  }))
+  assert.deepEqual(selectGames(games, f, []), [games[0]])
+  assert.deepEqual(selectGames(games, { ...f, n: 0 }, []), games.slice(0, 2))
+  assert.deepEqual(selectGames(games, { ...f, sponsors: [''] }, []), [games[2]])
+})
+test('v1.3 sponsor migration keeps scores and links matching names once across restarts', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  db.exec('CREATE TABLE games(id TEXT PRIMARY KEY,body TEXT)')
+  const rows = ['阿青', '阿青', ''].map((sponsor, i) => ({
+    id: String(i),
+    sponsor,
+    ratings: [{ name: '小白', like: 4 }],
+  }))
+  for (const row of rows) db.prepare('INSERT INTO games VALUES(?,?)').run(row.id, JSON.stringify(row))
+  const all = () =>
+    db
+      .prepare('SELECT body FROM games ORDER BY id')
+      .all()
+      .map((r) => JSON.parse(r.body))
+  const start = () => installPlayers({ get() {}, put() {}, post() {}, delete() {} }, { db, all })
+  const [player] = start().list()
+  assert.deepEqual(start().list(), [player])
+  assert.equal(player.name, '阿青')
+  assert.deepEqual(
+    all(),
+    rows.map((r) => (r.sponsor ? { ...r, sponsorId: player.id } : r)),
+  )
 })
 test('isolated LAN service', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'shelf-test-'))
@@ -107,6 +145,9 @@ test('isolated LAN service', async (t) => {
     const lib = await api('library')
     assert.equal(lib.games.length, 24)
     assert.ok(lib.demo && lib.setup && !lib.admin)
+    await api('players', { name: '访客' }, 401)
+    await api('players/test', {}, 401, 'PUT')
+    await api('players/test', {}, 401, 'DELETE')
     await api('games', {}, 401)
     await api('games/no', {}, 401, 'DELETE')
     await api('search?q=abc', null, 401)
@@ -164,12 +205,56 @@ test('isolated LAN service', async (t) => {
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
   })
+  let profile
+  await t.test(
+    'players share an avatar with sponsors, support renames and survive backup and restore',
+    async () => {
+      const [sponsor] = (await api('library')).players
+      const url = 'players/' + sponsor.id
+      assert.equal(backup.games[0].sponsorId, sponsor.id)
+      await api('players', { name: ' 小夏 ' }, 409)
+      await api('players', { name: ' ' }, 400)
+      await api('players', { name: '错误', avatar: 'data:image/png;base64,QQ==' }, 400)
+      await api('players', { name: '错误', avatar: 'https://example.invalid/avatar' }, 400)
+      const avatar = backup.games[0].cover
+      profile = await api(url, { name: '小夏', avatar }, 200, 'PUT')
+      const response = await fetch(root + profile.avatar)
+      assert.equal(response.headers.get('content-type'), 'image/webp')
+      const meta = await sharp(Buffer.from(await response.arrayBuffer())).metadata()
+      assert.equal(meta.width, 192)
+      assert.equal(meta.height, 192)
+      const another = await api('players', { name: '小青' }, 201)
+      await api(url, { name: '小青' }, 409, 'PUT')
+      await api(url, {}, 409, 'DELETE')
+      const renamed = await api(url, { name: '夏夏' }, 200, 'PUT')
+      assert.equal(renamed.avatar, profile.avatar)
+      assert.equal((await api('library')).games[0].sponsor, '夏夏')
+      await api(url, { name: '小夏' }, 200, 'PUT')
+      backup = await api('backup')
+      assert.equal(backup.version, 2)
+      assert.match(backup.players[0].avatar, /^data:image.webp/)
+      await api('restore', { ...backup, players: [sponsor, sponsor] }, 400)
+      assert.equal((await api('library')).players.length, 2)
+      await api('players/' + another.id, {}, 200, 'DELETE')
+      const cleared = await api(url, { name: '小夏', avatar: '' }, 200, 'PUT')
+      assert.equal(cleared.avatar, '')
+      assert.equal((await fetch(root + profile.avatar)).status, 404)
+      await api('restore', backup)
+      const restored = (await api('library')).players
+      assert.equal(restored.length, 2)
+      assert.equal(restored[0].id, profile.id)
+      assert.equal((await fetch(root + restored[0].avatar)).status, 200)
+      await api('restore', { version: 1, games: backup.games })
+      assert.deepEqual((await api('library')).players, restored)
+    },
+  )
   const match = finishMatch(
     saveRound(
       {
         title: '年度聚会',
         gameId: id,
         names: ['A', 'B', 'C'],
+        playerIds: [profile.id, null, null],
         started: Date.now(),
         rules: scoring,
         rounds: [],
@@ -179,7 +264,9 @@ test('isolated LAN service', async (t) => {
     ),
   )
   await t.test('save family history independently of the library', async () => {
+    await api('records', { record: { ...match, playerIds: [profile.id, profile.id, null] } }, 400)
     const saved = await api('records', { record: match })
+    assert.deepEqual(saved.playerIds, match.playerIds)
     assert.equal(saved.author, '管理员')
     assert.deepEqual(saved.roundDates, match.roundDates)
     assert.equal(saved.playedOn, match.playedOn)
@@ -207,6 +294,7 @@ test('isolated LAN service', async (t) => {
     assert.deepEqual(cleared.ratings, restored.ratings)
     const [persisted] = await api('records')
     assert.equal(persisted.id, match.id)
+    assert.deepEqual(persisted.playerIds, match.playerIds)
     assert.deepEqual(persisted.values, [6, 4, 7])
     await api('logout', {})
     await api('records', null, 403)
@@ -224,6 +312,7 @@ test('isolated LAN service', async (t) => {
     assert.equal(r.state.detail, id)
     const score = project({
       title: '局域网记分',
+      playerIds: match.playerIds,
       names: ['甲', '乙', '丙'],
       rules: scoring,
       rounds: [[4, -1, 0]],
