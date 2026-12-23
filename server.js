@@ -1,4 +1,6 @@
 import express from 'express'
+import { installFamily } from './family.js'
+import { localDay, validDay } from './records.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -246,6 +248,7 @@ function distinct(g, list) {
 }
 app.post('/api/games', async (req, res) => {
   const g = await validate(req.body, randomUUID())
+  g.addedOn = g.savedOn = localDay()
   distinct(g, all())
   db.exec('BEGIN')
   try {
@@ -260,7 +263,10 @@ app.post('/api/games', async (req, res) => {
 })
 app.put('/api/games/:id', async (req, res) => {
   const g = await validate(req.body, req.params.id)
-  if (!find(g.id)) fail('游戏已被删除', 404)
+  const previous = find(g.id)
+  if (!previous) fail('游戏已被删除', 404)
+  if (previous.addedOn) g.addedOn = previous.addedOn
+  g.savedOn = localDay()
   distinct(g, all())
   db.prepare('UPDATE games SET body=? WHERE id=?').run(JSON.stringify(g), g.id)
   res.json(g)
@@ -290,6 +296,7 @@ app.post('/api/restore', async (req, res) => {
   for (const row of games) {
     const g = await validate(row, /^[a-f0-9-]{36}$/.test(row?.id) ? row.id : randomUUID())
     if (restored.some((r) => r.id === g.id)) fail('重复游戏编号')
+    for (const k of ['addedOn', 'savedOn']) if (validDay(row[k])) g[k] = row[k]
     distinct(g, restored)
     restored.push(g)
   }
@@ -306,6 +313,7 @@ app.post('/api/restore', async (req, res) => {
   }
   res.json({ ok: true })
 })
+installFamily(app, { db, fail, token, isAdmin, requireAdmin, throttle })
 // Only a projection of the public menu is paired. Admin sessions stay on the sender.
 app.post('/api/tv', (req, res) => {
   throttle(req, 'new', 25)
