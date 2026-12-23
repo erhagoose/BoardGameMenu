@@ -10,9 +10,15 @@
     "reset-password": "node reset-password.js",
     "postbuild": "node offline.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "UNLICENSED",
+  "keywords": [
+    "board-games",
+    "scoreboard",
+    "self-hosted",
+    "lan",
+    "boardgamegeek"
+  ],
+  "author": "BoardGameMenu contributors",
+  "license": "MIT",
   "type": "module",
   "private": true,
   "dependencies": {
@@ -32,5 +38,9 @@
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erhagoose/BoardGameMenu.git"
   }
 }
