@@ -3,50 +3,29 @@ import { Dices, LockKeyhole, Minus, Plus, Trash2, RotateCcw, Bookmark, Check } f
 import { diceTotal, maxDice, rollDice } from '../tabletop'
 import { validScore } from '../scoring'
 import { useLocal } from './common'
+import { Cube } from './die-canvas'
+import { rollDelay, rollDuration, rollTime } from './die-geometry'
+
+const motionEnabled = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const standard = [2, 4, 6, 8, 10, 12, 20, 100]
 const group = (count = 1, type = '6') => ({ count, type, sides: '16', text: '' })
 export const starter = { groups: [group(2)], bonus: '0' }
-const dots = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
-const rotations = [
-  'rotateY(0deg)',
-  'rotateY(180deg)',
-  'rotateY(90deg)',
-  'rotateY(-90deg)',
-  'rotateX(90deg)',
-  'rotateX(-90deg)',
-]
-const turns = [
-  '',
-  '',
-  'rotateY(-90deg)',
-  'rotateX(-90deg)',
-  'rotateX(90deg)',
-  'rotateY(90deg)',
-  'rotateY(180deg)',
-]
-function Die({ die: { value, sides }, index }) {
+function Die({ die: { value, sides }, index, rolling }) {
   const hue = [39, 13, 184, 267, 211, 338][index % 6]
   return (
     <span
-      className="die-flight"
+      className={sides === 6 ? 'cube-space' : 'die-flight'}
       aria-hidden="true"
       style={{
         '--hue': hue,
-        '--lag': (index % 5) * 32 + 'ms',
+        '--lag': rollDelay(index) + 'ms',
+        '--duration': rollDuration + 'ms',
         '--drift': (index % 2 ? 1 : -1) * 0.12 + 'em',
       }}
     >
       {sides === 6 ? (
-        <span className="die-cube" style={{ '--face': turns[value] || 'rotateY(0deg)' }}>
-          {[1, 6, 2, 5, 3, 4].map((face, i) => (
-            <span key={face} style={{ transform: rotations[i] + ' translateZ(.49em)' }}>
-              {dots[face].map((dot) => (
-                <i key={dot} style={{ gridArea: Math.ceil(dot / 3) + ' / ' + (((dot - 1) % 3) + 1) }} />
-              ))}
-            </span>
-          ))}
-        </span>
+        <Cube value={value} index={index} hue={hue} rolling={rolling} />
       ) : (
         <span
           data-sides={sides}
@@ -95,7 +74,7 @@ export function DiceStage({ roll, lock, rolling = false, preview = false }) {
             '第 ' + (i + 1) + ' 颗，' + (die.sides ? 'D' + die.sides : '图案骰') + '，' + die.value
           const face = (
             <>
-              <Die die={die} index={i} />
+              <Die die={die} index={i} rolling={rolling && !fixed} />
               <small>
                 {fixed && <LockKeyhole />}
                 {count > 6 && !rolling && !preview
@@ -142,9 +121,9 @@ export function DiceStage({ roll, lock, rolling = false, preview = false }) {
   )
 }
 export function CastDice({ roll }) {
-  const [rolling, set] = useState(!!roll.animate)
+  const [rolling, set] = useState(() => !!roll.animate && motionEnabled())
   useEffect(() => {
-    const t = setTimeout(() => set(false), 940)
+    const t = setTimeout(() => set(false), rollTime)
     return () => clearTimeout(t)
   }, [])
   return <DiceStage roll={roll} rolling={rolling} />
@@ -255,11 +234,16 @@ function Pool({ config, update }) {
 
 function AddScore({ names, draft, change, total, done }) {
   const [seat, select] = useState('')
-  const next = Number(draft[seat] || 0) + total
-  const valid = seat !== '' && validScore(next)
+  const next = Number(draft[seat] || 0) + (total ?? 0)
+  const valid = seat !== '' && total !== null && validScore(next)
   return (
     <div className="roll-apply">
-      <select aria-label="加到本轮得分" value={seat} onChange={(e) => select(e.target.value)}>
+      <select
+        disabled={total === null}
+        aria-label="加到本轮得分"
+        value={seat}
+        onChange={(e) => select(e.target.value)}
+      >
         <option value="">选择玩家记分</option>
         {names.map((n, i) => (
           <option key={i} value={i}>
@@ -275,7 +259,7 @@ function AddScore({ names, draft, change, total, done }) {
           done()
         }}
       >
-        本轮 {signed(total)}
+        {total === null ? '加入本轮' : '本轮 ' + signed(total)}
       </button>
       {seat !== '' && !valid && <small className="red">请检查本轮得分是否超出范围</small>}
     </div>
@@ -294,7 +278,7 @@ export function DicePanel({ data, set, board, draft, change, close }) {
   const [title, name] = useState('')
   useEffect(() => {
     if (!rolling) return
-    const timer = setTimeout(() => animate(false), 940)
+    const timer = setTimeout(() => animate(false), rollTime)
     return () => clearTimeout(timer)
   }, [rolling])
   let warning = '',
@@ -312,7 +296,7 @@ export function DicePanel({ data, set, board, draft, change, close }) {
     const result = rollDice(config, current, keep)
     const entry = { ...result, label: notation(config) }
     set({ ...data, current: result, history: [entry, ...history].slice(0, 20) })
-    animate(true)
+    animate(motionEnabled())
   }
   const allHeld = current && held.length === current.dice.length
   const total = current && diceTotal(current)
@@ -349,19 +333,20 @@ export function DicePanel({ data, set, board, draft, change, close }) {
           </button>
         )}
       </div>
-      {current && !rolling && <small className="dice-help">点骰子可锁定，重掷时保留点数。</small>}
-      {board && current && !rolling && total !== null && !current.applied && (
+      <small className="dice-help">点骰子可锁定，重掷时保留点数。</small>
+      {board && (config.groups.some((g) => g.type !== 'text') || total !== null) ? (
         <AddScore
+          key={current?.at}
           names={board.names}
           draft={draft}
           change={change}
-          total={total}
+          total={rolling || current?.applied ? null : total}
           done={() => {
             set({ ...data, current: { ...current, applied: true } })
             close()
           }}
         />
-      )}
+      ) : null}
       <fieldset disabled={rolling} className="dice-options">
         <Pool config={config} update={update} />
         <details>
@@ -424,24 +409,23 @@ export function DicePanel({ data, set, board, draft, change, close }) {
           </div>
         </details>
       </fieldset>
-      {!!history.length && (
-        <details className="roll-log">
-          <summary>
-            <RotateCcw />
-            最近掷骰 · {history.length}
-          </summary>
-          {history.map((r) => (
-            <div key={r.at}>
-              <time>{new Date(r.at).toLocaleTimeString('zh-CN', { hour12: false })}</time>
-              <span>
-                <small>{r.label}</small>
-                {r.dice.map((d) => d.value).join(' · ')}
-              </span>
-              <b>{diceTotal(r) ?? '—'}</b>
-            </div>
-          ))}
-        </details>
-      )}
+      <details className="roll-log">
+        <summary>
+          <RotateCcw />
+          最近掷骰 · {history.length}
+        </summary>
+        {!history.length && <small>这里会保留最近 20 次掷骰结果。</small>}
+        {history.slice(rolling ? 1 : 0).map((r) => (
+          <div key={r.at}>
+            <time>{new Date(r.at).toLocaleTimeString('zh-CN', { hour12: false })}</time>
+            <span>
+              <small>{r.label}</small>
+              {r.dice.map((d) => d.value).join(' · ')}
+            </span>
+            <b>{diceTotal(r) ?? '—'}</b>
+          </div>
+        ))}
+      </details>
     </>
   )
 }
