@@ -1,4 +1,4 @@
-import { PlayerChoices, Avatar, lookup, useProfiles, identify, withPlayerNames } from './profiles'
+import { PlayerChoices, useProfiles, identify, withPlayerNames } from './profiles'
 import { TableTools } from './table-tools'
 import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
@@ -24,7 +24,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { Dialog, request, message } from './common'
-import { Badge, Leaderboard, RoundTable, points, WinnerNames } from './scoreview'
+import { Badge, PlayerFace, Leaderboard, RoundTable, points, WinnerNames } from './scoreview'
 import { HistoryDialog } from './history'
 import { useAccess } from './family'
 import { saveRound, removeRound, finishMatch, localDay, newMatchId } from '../records'
@@ -590,7 +590,12 @@ export function Scoreboard({
               </div>
             )}
             {!board.finished && book.timer && (
-              <TurnTimer timer={book.timer} names={board.names} set={(timer) => commit({ timer })} />
+              <TurnTimer
+                timer={book.timer}
+                names={board.names}
+                playerIds={board.playerIds}
+                set={(timer) => commit({ timer })}
+              />
             )}
             <div className="score-grid">
               {board.finished ? (
@@ -792,8 +797,8 @@ export function Scoreboard({
   )
 }
 
-export function ScoreTV({ data }) {
-  const profiles = useProfiles()
+export function ScoreTV({ data: projection }) {
+  const data = withPlayerNames(projection, useProfiles())
   const [page, setPage] = useState(0)
   const ordered = standings(data.names, data.values, data.rules.win)
   const pages = Math.ceil(ordered.length / 8)
@@ -807,7 +812,7 @@ export function ScoreTV({ data }) {
     <div className="score-tv">
       <div>
         <h1>{data.title}</h1>
-        {data.timer && <TVTimer timer={data.timer} names={data.names} />}
+        {data.timer && <TVTimer timer={data.timer} names={data.names} playerIds={data.playerIds} />}
         <span>
           {data.finished ? '对局结束' : '已完成 ' + data.round + ' 轮'} · {ruleText(data.rules)}{' '}
           {pages > 1 && ' · ' + (page + 1) + ' / ' + pages}
@@ -817,7 +822,7 @@ export function ScoreTV({ data }) {
         {ordered.slice(page * 8, page * 8 + 8).map(({ i, name, total, rank }) => (
           <div className={rank === 1 && data.round ? 'winner' : ''} key={i}>
             <em>{rank === 1 && data.round ? <Crown /> : rank}</em>
-            <Avatar player={lookup(profiles, name, data.playerIds?.[i])} fallback={null} />
+            <PlayerFace name={name} id={data.playerIds?.[i]} />
             <div>
               <b>{name}</b>
               <span>{data.round ? '上轮 ' + points(data.last[i]) : '起始分'}</span>

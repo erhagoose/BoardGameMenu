@@ -184,6 +184,15 @@ test('isolated LAN service', async (t) => {
   const password = 'Only for automated tests'
   let id, backup
   const scoring = { ...defaults(), count: 3, win: 'low', end: 'rounds', limit: 5, initial: 2, step: 3 }
+  await t.test('TV links and update checks serve the same 半日闲 build as the menu', async () => {
+    const menu = await (await fetch(root + '/')).text()
+    assert.match(menu, /<title>半日闲/)
+    for (const path of ['/tv', '/tv?v=previous', '/tv?check=123', '/tv?build=next']) {
+      const tv = await fetch(root + path)
+      assert.equal(tv.status, 200)
+      assert.equal(await tv.text(), menu)
+    }
+  })
   await t.test('direct score page and self-contained download', async () => {
     const page = await fetch(root + '/score')
     assert.equal(page.status, 200)

@@ -4,18 +4,15 @@ import { Crown, Trophy, ListOrdered, PenLine } from 'lucide-react'
 import { project, standings } from '../scoring'
 export const points = (value) => (value > 0 ? '+' + value : String(value))
 export function Badge({ index, name, id }) {
-  const player = lookup(useProfiles(), name, id)
-  return (
-    <Avatar
-      player={player}
-      className="player-badge"
-      fallback={<span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>}
-    />
-  )
+  if (!name?.trim()) return <span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>
+  return <PlayerFace name={name} id={id} className="player-badge" />
 }
 
-export function PlayerFace({ name, id }) {
-  return <Avatar player={lookup(useProfiles(), name, id) || { name }} />
+export function PlayerFace({ name, id, className }) {
+  const player = lookup(useProfiles(), name, id)
+  const label = name.trim()
+  const seat = !player && /^玩家 (\d+)$/.exec(label)
+  return <Avatar player={player || { name: label }} className={className} fallback={seat?.[1]} />
 }
 
 export function WinnerNames({ winners, playerIds }) {

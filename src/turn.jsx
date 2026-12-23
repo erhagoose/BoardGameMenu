@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { PlayerFace } from './scoreview'
 import { Timer, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 
 const remaining = (t) => (t.deadline ? Math.max(t.deadline - Date.now(), 0) : t.left)
@@ -19,7 +20,7 @@ function display(seconds) {
   return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60)
 }
 const fresh = (duration = 60, player = 0) => ({ duration, player, left: duration * 1000, deadline: 0 })
-export function TurnTimer({ timer, names, set }) {
+export function TurnTimer({ timer, names, playerIds, set }) {
   const seconds = useSeconds(timer)
   if (!timer)
     return (
@@ -41,7 +42,7 @@ export function TurnTimer({ timer, names, set }) {
   return (
     <div className={'turn-clock' + (seconds ? '' : ' expired')}>
       <div className="turn-person">
-        <Timer />
+        <PlayerFace name={names[player]} id={playerIds?.[player]} />
         <select
           aria-label="行动玩家"
           value={player}
@@ -91,11 +92,11 @@ export function TurnTimer({ timer, names, set }) {
     </div>
   )
 }
-export function TVTimer({ timer, names }) {
+export function TVTimer({ timer, names, playerIds }) {
   const seconds = useSeconds(timer)
   return (
     <div className={'tv-clock' + (seconds ? '' : ' expired')}>
-      <Timer />
+      <PlayerFace name={names[timer.player]} id={playerIds?.[timer.player]} />
       <b>{names[timer.player]}</b>
       <strong>{seconds ? display(seconds) : '时间到'}</strong>
       {seconds && !timer.deadline ? '已暂停' : ''}

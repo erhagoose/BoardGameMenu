@@ -168,6 +168,12 @@
 .tv-ranks .portrait {
   height: 7vh;
   width: 7vh;
+  font-size: 3.4vh;
+}
+.tv-clock .portrait {
+  width: 2.8vw;
+  height: 2.8vw;
+  font-size: 1.4vw;
 }
 @media (max-width: 760px) {
   .player-names .portrait,
@@ -180,8 +186,8 @@
   }
 }
 @media (max-width: 380px) {
-  .score-entries .score-entry img.portrait {
-    display: block;
+  .score-entries .score-entry .portrait {
+    display: inline-grid;
     width: 21px;
     height: 21px;
   }

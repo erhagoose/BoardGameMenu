@@ -18,6 +18,9 @@ import {
 } from './common'
 
 import { ScoreTV, Scoreboard } from './scoreboard'
+import { version } from '../package.json'
+
+const tvPath = '/tv?v=' + version
 
 export function useController(games, detail, flash, score, tool) {
   const [link, setLink] = useState(null),
@@ -93,7 +96,7 @@ export function CastDialog({ data, close, remote }) {
   const [code, setCode] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  const url = address(data) + '/tv'
+  const url = address(data) + tvPath
   return (
     <Dialog title="电视模式" onClose={close}>
       {remote.connected ? (
@@ -116,7 +119,7 @@ export function CastDialog({ data, close, remote }) {
             <div>
               <strong>在电视上打开</strong>
               <p>连接同一 Wi-Fi，在电视浏览器输入</p>
-              <a href="/tv" target="_blank" rel="noreferrer">
+              <a href={tvPath} target="_blank" rel="noreferrer">
                 {url}
               </a>
             </div>
@@ -158,17 +161,82 @@ export function CastDialog({ data, close, remote }) {
       <hr />
       <strong>使用系统投屏</strong>
       <p>也可以用 AirPlay 屏幕镜像或浏览器的投放功能，将本机画面投到电视。</p>
-      <a className="outline" href="/tv" target="_blank" rel="noreferrer">
+      <a className="outline" href={tvPath} target="_blank" rel="noreferrer">
         <Monitor />
         打开大屏菜单
       </a>
     </Dialog>
   )
 }
+// Vite fingerprints both assets. Check the entry page even when only the CSS changed.
+function buildId(doc) {
+  const script = doc.querySelector('script[type="module"][src]')?.getAttribute('src')
+  const style = doc.querySelector('link[rel="stylesheet"]')?.getAttribute('href')
+  if (!script || !style) return null
+  return [script, style].map((path) => path.split('/').pop()).join('-')
+}
+
+function useTVUpdate(idle) {
+  const [updateURL, setUpdateURL] = useState('')
+  useEffect(() => {
+    const current = buildId(document)
+    if (!current) return
+    let busy = false
+    const controller = new AbortController()
+    async function check() {
+      if (busy || document.hidden) return
+      busy = true
+      try {
+        const res = await fetch('/tv?check=' + Date.now(), {
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (!res.ok) return
+        const latest = buildId(new DOMParser().parseFromString(await res.text(), 'text/html'))
+        if (!latest) return
+        const url = new URL(location.href)
+        url.searchParams.set('build', latest)
+        setUpdateURL(latest !== current && url.href !== location.href ? url.href : '')
+      } catch {
+        // Keep the open menu usable during a rebuild or a network outage.
+      } finally {
+        busy = false
+      }
+    }
+    check()
+    const interval = setInterval(check, 60000)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('pageshow', check)
+    return () => {
+      controller.abort()
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('pageshow', check)
+    }
+  }, [])
+  useEffect(() => {
+    if (!idle || !updateURL) return
+    let timeout
+    const postpone = () => {
+      clearTimeout(timeout)
+      if (!document.hidden) timeout = setTimeout(() => location.replace(updateURL), 15000)
+    }
+    postpone()
+    const events = ['keydown', 'pointerdown', 'visibilitychange']
+    events.forEach((event) => document.addEventListener(event, postpone))
+    return () => {
+      clearTimeout(timeout)
+      events.forEach((event) => document.removeEventListener(event, postpone))
+    }
+  }, [idle, updateURL])
+  return updateURL
+}
+
 export function Television() {
   const [data, set] = useState(null),
     [room, update] = useState(null),
     [state, sync] = useState(null),
+    [connected, setConnected] = useState(false),
     [scoreId, scoreGame] = useState(null),
     [selection, select] = useState(null),
     [page, go] = useState(0),
@@ -177,11 +245,15 @@ export function Television() {
   const active = useRef(null)
   const fullscreenButton = useRef(null)
   const previousControl = useRef(null)
+  const updateURL = useTVUpdate(
+    !!data && !error && !connected && !full && !selection && scoreId === null,
+  )
   useEffect(() => {
     let ended = false,
       timeout,
       room,
-      lastRead = 0
+      lastRead = 0,
+      roster = ''
     async function tick() {
       try {
         if (!room) {
@@ -190,16 +262,22 @@ export function Television() {
         }
         const resp = await request('tv/' + room.code + '/read', { key: room.viewer })
         if (ended) return
+        setConnected(resp.connected)
+        const score = resp.state?.score
+        const players = score ? JSON.stringify(score.playerIds || score.names) : ''
         if (
           !lastRead ||
+          (players && players !== roster) ||
           Date.now() - lastRead > 15000 ||
           resp.state?.ids.some((id) => !active.current?.ids.has(id))
         ) {
           const d = await request('library')
+          if (ended) return
           active.current = { ids: new Set(d.games.map((g) => g.id)) }
           set(d)
           lastRead = Date.now()
         }
+        roster = players
         const timer = resp.state?.score?.timer
         if (timer?.deadline) timer.deadline += Date.now() - resp.serverTime
         const clock = resp.state?.tool
@@ -359,6 +437,11 @@ export function Television() {
               }}
             >
               断开
+            </button>
+          )}
+          {updateURL && !connected && (
+            <button className="yellow" onClick={() => location.replace(updateURL)}>
+              更新页面
             </button>
           )}
           <button

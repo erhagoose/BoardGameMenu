@@ -546,7 +546,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.score-tv > div:first-child span {
+.score-tv > div:first-child > span {
   color: #d9eee4;
   white-space: nowrap;
 }
@@ -588,7 +588,7 @@
   white-space: nowrap;
   font-size: 2.2vw;
 }
-.tv-ranks span {
+.tv-ranks > div > div > span {
   font-size: 1.4vw;
   opacity: 0.8;
 }
@@ -891,8 +891,9 @@
     justify-content: space-between;
     gap: 4px;
   }
-  .turn-person svg.lucide {
-    display: none;
+  .turn-person .portrait {
+    width: 25px;
+    height: 25px;
   }
   .turn-clock strong {
     font-size: 23px;

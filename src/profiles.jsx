@@ -14,10 +14,10 @@ export function Avatar({ player, alt = '', className = '', fallback }) {
   const url = player?.avatar
   if (url && failed !== url)
     return <img className={'portrait ' + className} alt={alt} src={url} onError={() => setFailed(url)} />
-  if (fallback !== undefined) return fallback
+
   return (
     <span className={'portrait initials ' + className} aria-hidden="true">
-      {Array.from(player?.name || '')[0] || <UserRound />}
+      {fallback || Array.from(player?.name || '')[0] || <UserRound />}
     </span>
   )
 }
