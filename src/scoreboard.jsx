@@ -1,4 +1,5 @@
 import { PlayerChoices, Avatar, lookup, useProfiles, identify, withPlayerNames } from './profiles'
+import { TableTools } from './table-tools'
 import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -336,6 +337,7 @@ export function Scoreboard({
   offline,
   tvMode = false,
   projectScore = noop,
+  projectTool,
 }) {
   const key = storageKey(gameId)
   const [book, save] = useState(() => read(key, { active: null, draft: [], archive: [] }))
@@ -541,6 +543,17 @@ export function Scoreboard({
             </button>
           )}
         </div>
+        <TableTools
+          gameId={gameId}
+          board={!setup && !board.finished ? board : null}
+          change={changeDraft}
+          draft={draft}
+          projectTool={projectTool}
+        >
+          {!setup && !board.finished && !book.timer && (
+            <TurnTimer timer={null} names={board.names} set={(timer) => commit({ timer })} />
+          )}
+        </TableTools>
         {unsaved && (
           <p className="error" role="alert">
             浏览器存储不可用，当前记录仅在本页有效，请勿关闭页面。
@@ -576,7 +589,7 @@ export function Scoreboard({
                 <span>请核对本轮分数，可结束对局或继续记分。</span>
               </div>
             )}
-            {!board.finished && (
+            {!board.finished && book.timer && (
               <TurnTimer timer={book.timer} names={board.names} set={(timer) => commit({ timer })} />
             )}
             <div className="score-grid">

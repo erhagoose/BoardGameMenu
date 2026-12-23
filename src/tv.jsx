@@ -1,3 +1,4 @@
+import { ToolTV } from './table-tools'
 import { Profiles } from './profiles'
 import React, { useEffect, useRef, useState } from 'react'
 import { Cast, Expand, Monitor, ChevronLeft, ChevronRight, Minimize, X } from 'lucide-react'
@@ -18,7 +19,7 @@ import {
 
 import { ScoreTV, Scoreboard } from './scoreboard'
 
-export function useController(games, detail, flash, score) {
+export function useController(games, detail, flash, score, tool) {
   const [link, setLink] = useState(null),
     [index, setIndex] = useState(0)
   const seq = useRef(0)
@@ -70,6 +71,7 @@ export function useController(games, detail, flash, score) {
         page,
         detail: detail?.id,
         score,
+        tool,
         sentAt: Date.now(),
         rev: ++seq.current,
       }).catch((e) => {
@@ -84,7 +86,7 @@ export function useController(games, detail, flash, score) {
       live = false
       clearInterval(id)
     }
-  }, [link, page, idsKey, detail?.id, score])
+  }, [link, page, idsKey, detail?.id, score, tool])
   return { page, pages, move: (n) => setIndex(page + n), pair, connected: !!link, stop }
 }
 export function CastDialog({ data, close, remote }) {
@@ -96,7 +98,7 @@ export function CastDialog({ data, close, remote }) {
     <Dialog title="电视模式" onClose={close}>
       {remote.connected ? (
         <>
-          <p>电视正在同步菜单或当前对局已保存的分数。</p>
+          <p>电视正在同步菜单、已保存的分数或打开的骰子与计时器。</p>
           <button
             className="outline"
             onClick={() => {
@@ -200,6 +202,8 @@ export function Television() {
         }
         const timer = resp.state?.score?.timer
         if (timer?.deadline) timer.deadline += Date.now() - resp.serverTime
+        const clock = resp.state?.tool
+        if (clock?.kind === 'clock' && clock.started) clock.started += Date.now() - resp.serverTime
         sync(resp.state || null)
         if (resp.connected) {
           select(null)
@@ -369,7 +373,9 @@ export function Television() {
             <X />
           </a>
         </div>
-        {state?.score ? (
+        {state?.tool ? (
+          <ToolTV tool={state.tool} />
+        ) : state?.score ? (
           <ScoreTV data={state.score} />
         ) : detail ? (
           <div className="tvDetail">

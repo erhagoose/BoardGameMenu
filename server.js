@@ -1,3 +1,4 @@
+import { publicTool } from './tabletop.js'
 import { installPlayers } from './players.js'
 import express from 'express'
 import { installFamily } from './family.js'
@@ -416,8 +417,11 @@ app.post('/api/tv/:code/:action', (req, res) => {
       )
         fail('无法同步菜单')
       if (req.body.score != null && !validProjection(req.body.score)) fail('计分板数据无效')
+      const tool = publicTool(req.body.tool, req.body.sentAt)
+      if (tool === false) fail('桌面工具数据无效')
       r.rev = rev
       r.state = { ids, detail: ids.includes(detail) ? detail : null, page }
+      if (tool) r.state.tool = tool
       if (req.body.score) {
         const { title, names, values, last, rules, round, finished } = req.body.score
         const { count, win, end, limit, step, initial } = rules

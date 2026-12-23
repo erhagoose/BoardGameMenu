@@ -430,6 +430,20 @@ test('isolated LAN service', async (t) => {
     assert.equal(projected.state.score.timer.extra, undefined)
     await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 6, score: null })
     assert.equal((await api(prefix + 'read', { key: viewer })).state.score, undefined)
+    const tool = {
+      kind: 'dice',
+      dice: [{ sides: 6, value: 5, held: false }],
+      at: 5,
+      bonus: 1,
+      animate: true,
+    }
+    const showTool = (tool, rev, status = 200) =>
+      api(prefix + 'send', { key: control, ids: [], page: 0, rev, tool }, status)
+    await showTool({ ...tool, dice: [] }, 7, 400)
+    await showTool({ ...tool, history: [1, 2] }, 7)
+    assert.deepEqual((await api(prefix + 'read', { key: viewer })).state.tool, tool)
+    await showTool(null, 8)
+    assert.equal((await api(prefix + 'read', { key: viewer })).state.tool, undefined)
     await api('games', {}, 401)
     await api('games/order', { before: [], after: [] }, 401, 'PUT')
     await api(prefix + 'disconnect', { key: control })

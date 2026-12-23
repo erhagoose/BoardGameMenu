@@ -1,0 +1,642 @@
+.table-tools,
+.table-tools > button,
+.alarm-note,
+.pool-row,
+.dice-count,
+.pool-more,
+.pool-more label,
+.preset-quick,
+.saved-roll,
+.roll-apply,
+.toss-row,
+.clock-actions,
+.clock-tabs,
+.clock-units,
+.clock-units label,
+.clock-note,
+.lap-log > div,
+.roll-log > div,
+.roll-total,
+.die-tile small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.table-tools {
+  margin: -5px 0 18px;
+  gap: 8px;
+}
+.table-tools > button {
+  margin: 0;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  border: 1px solid #dce5dc;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 3px #15433506;
+}
+.table-tools > button:hover {
+  background: #e9f3ec;
+}
+.table-tools svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.table-tools .expired,
+.alarm-note {
+  background: #fff0cf;
+  color: #824400;
+}
+.alarm-note {
+  padding: 9px 16px;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  border-radius: 10px;
+}
+.alarm-note button {
+  text-decoration: underline;
+}
+.tool-dialog {
+  width: min(510px, 94vw);
+}
+.tool-dialog .dialog-head {
+  padding: 16px 0 12px;
+}
+.tool-dialog .dialog-content {
+  padding: 0 22px 20px;
+}
+.tool-dialog button:not(.icon) {
+  min-height: 38px;
+}
+.tool-dialog :is(input, select, textarea) {
+  margin: 0;
+}
+.tool-dialog .primary {
+  font-size: 16px;
+  height: 46px;
+}
+.tool-dialog .outline {
+  padding: 0 12px;
+}
+.tool-dialog button[aria-disabled='true'] {
+  opacity: 0.66;
+  cursor: default;
+}
+.dice-stage,
+.clock-face {
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 50% 35%, #20745d, #0d493d 66%, #093b33);
+  color: white;
+  text-align: center;
+  box-shadow: inset 0 2px 8px #0827204a;
+}
+.dice-stage:before,
+.clock-face:before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  border: 1px solid #ffedbe36;
+  border-radius: 12px;
+}
+.dice-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 14px 5px;
+  min-height: 140px;
+}
+.die-tile {
+  --size: clamp(50px, 14vw, 66px);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  perspective: 650px;
+}
+.dice-tray.few .die-tile {
+  --size: clamp(38px, 10vw, 51px);
+}
+.dice-tray.several .die-tile {
+  --size: clamp(33px, 9vw, 43px);
+}
+.dice-tray.many .die-tile {
+  --size: clamp(28px, 7vw, 39px);
+  padding: 4px;
+}
+.dice-tray .die-tile small {
+  color: #d2e8e0;
+  font-size: 12px;
+  gap: 3px;
+  line-height: 1.2;
+}
+.die-tile small svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+.dice-tray .die-tile.held,
+.dice-tray button.die-tile:not(:disabled):hover {
+  background: #fff2;
+}
+.dice-tray .die-tile.held {
+  border-color: var(--gold);
+}
+.dice-tray .held small {
+  color: var(--gold);
+}
+.die-flight,
+.die-cube,
+.die-cube > span,
+.gem-die {
+  display: block;
+  width: 1em;
+  height: 1em;
+  position: relative;
+  transform-style: preserve-3d;
+}
+.die-flight {
+  font-size: var(--size);
+  pointer-events: none;
+}
+.die-flight:before {
+  content: '';
+  position: absolute;
+  width: 92%;
+  height: 30%;
+  left: 5%;
+  bottom: -8%;
+  background: #031b16a6;
+  border-radius: 50%;
+  filter: blur(0.08em);
+  transform: translateZ(-0.62em);
+}
+.die-cube {
+  --rest: rotateX(-13deg) rotateY(-19deg) var(--face);
+  transform: var(--rest);
+}
+.die-cube > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.15em;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 0.11em;
+  place-items: center;
+  backface-visibility: hidden;
+  background:
+    linear-gradient(142deg, #fff7, hsl(var(--hue) 98% 67%) 58%, #0001), hsl(var(--hue) 82% 56%);
+  box-shadow:
+    inset 0 0.02em 0.04em #ffffffe6,
+    inset 0 -0.04em 0.04em #48280050;
+}
+.die-cube > span i {
+  width: 0.172em;
+  height: 0.172em;
+  border-radius: 50%;
+  background: #402416;
+  box-shadow:
+    inset 0 0.026em 0.04em #170e08a1,
+    0 0.019em 0.009em #fffa;
+}
+.die-cube > span:has(i:only-child) i {
+  width: 0.245em;
+  height: 0.245em;
+}
+.gem-die {
+  --rest: rotateZ(0deg);
+  background: conic-gradient(
+    from 30deg,
+    hsl(var(--hue) 94% 65%),
+    hsl(var(--hue) 81% 49%) 16.66%,
+    hsl(var(--hue) 71% 43%) 16.66% 33%,
+    hsl(var(--hue) 75% 35%) 33% 50%,
+    hsl(var(--hue) 82% 58%) 50% 66%,
+    hsl(var(--hue) 92% 78%) 66% 83%,
+    hsl(var(--hue) 90% 71%) 83%
+  );
+}
+.gem-die[data-sides='4'] {
+  --shape: polygon(50% 0, 100% 94%, 0 94%);
+}
+.gem-die[data-sides='4'] b {
+  padding-top: 0.65em;
+}
+.gem-die[data-sides='8'] {
+  --shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.gem-die[data-sides='10'] {
+  --shape: polygon(50% 0, 100% 34%, 81% 92%, 19% 92%, 0 34%);
+}
+.gem-die[data-sides='12'] {
+  --shape: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.gem-die.poly,
+.gem-die.poly:before {
+  clip-path: var(--shape, polygon(50% 0, 97% 24%, 97% 76%, 50% 100%, 3% 76%, 3% 24%));
+}
+.gem-die:before {
+  content: '';
+  position: absolute;
+  inset: 0.12em;
+  background: linear-gradient(135deg, hsl(var(--hue) 100% 87%), hsl(var(--hue) 91% 68%));
+  border-radius: inherit;
+}
+.gem-die.coin {
+  border-radius: 50%;
+  box-shadow: 0 0.055em 0 hsl(var(--hue) 80% 32%);
+}
+.gem-die.symbol {
+  border-radius: 22%;
+}
+.gem-die.symbol:before {
+  inset: 0.055em;
+}
+.gem-die b {
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  color: #241a14;
+  line-height: 1.1;
+  white-space: normal;
+  word-break: break-all;
+}
+.roll-total {
+  justify-content: center;
+  min-height: 54px;
+  padding: 4px 10px 10px;
+  color: #fff4cd;
+  font-size: 14px;
+}
+.roll-total strong {
+  font-size: 29px;
+  color: var(--gold);
+  line-height: 1.2;
+}
+.roll-total span {
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tossing .die-tile:not(.held) .die-flight {
+    animation: die-bounce 0.79s var(--lag) both;
+  }
+  .tossing .die-tile:not(.held) :is(.die-cube, .gem-die) {
+    animation: die-turn 0.79s var(--lag) both;
+  }
+}
+@keyframes die-bounce {
+  0% {
+    transform: translate(0, 0.08em) scale(0.88);
+  }
+  26% {
+    transform: translate(var(--drift), -0.33em) scale(0.94);
+  }
+  56% {
+    transform: translate(0, 0.08em);
+  }
+  73% {
+    transform: translate(0, -0.095em);
+  }
+  88% {
+    transform: translate(0, 0.025em);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes die-turn {
+  0% {
+    transform: rotateX(-550deg) rotateY(480deg) rotateZ(135deg) var(--rest);
+  }
+  56% {
+    transform: rotateX(34deg) rotateY(-56deg) rotateZ(-12deg) var(--rest);
+  }
+  82% {
+    transform: rotateX(-12deg) rotateY(7deg) rotateZ(4deg) var(--rest);
+  }
+  100% {
+    transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) var(--rest);
+  }
+}
+.toss-row {
+  margin: 14px 0 8px;
+}
+.toss-row .primary,
+.clock-actions .primary {
+  flex: 1;
+}
+.dice-help {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.roll-apply {
+  background: #eff5f0;
+  border-radius: 12px;
+  padding: 9px;
+  flex-wrap: wrap;
+}
+.roll-apply select,
+.pool-row select,
+.pool-row input {
+  flex: 1;
+}
+.roll-apply small {
+  width: 100%;
+}
+.dice-options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pool-row,
+.pool-more,
+.dice-group label {
+  margin: 12px 0;
+}
+.dice-group textarea,
+.dice-group input {
+  margin: 6px 0;
+}
+.dice-count {
+  gap: 0;
+  background: #f4f6f1;
+  border-radius: 10px;
+}
+.dice-count b {
+  min-width: 42px;
+  text-align: center;
+  font-size: 14px;
+}
+.tool-dialog .dice-count button {
+  width: 40px;
+  height: 42px;
+  color: var(--green);
+}
+.pool-more,
+.clock-note,
+.saved-roll,
+.lap-log > div,
+.roll-log > div {
+  justify-content: space-between;
+}
+.pool-more .score-link {
+  margin: 0;
+  font-size: 14px;
+}
+.tool-dialog .pool-more label {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tool-dialog .pool-more input {
+  width: 76px;
+  height: 38px;
+}
+.tool-dialog summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tool-dialog summary:after {
+  content: '＋';
+  margin-left: auto;
+  color: var(--green);
+}
+.tool-dialog details[open] summary:after {
+  content: '−';
+}
+.tool-dialog summary::-webkit-details-marker {
+  display: none;
+}
+.saved-roll button:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.lap-log,
+.roll-log {
+  font-size: 14px;
+}
+.lap-log > div,
+.roll-log > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.roll-log time,
+.lap-log span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.roll-log span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.clock-tabs {
+  background: #f1f4ef;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.clock-tabs button,
+.preset-quick button {
+  flex: 1;
+  border-radius: 9px;
+  color: #436457;
+  font-size: 14px;
+}
+.clock-tabs button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 5px #103a3020;
+  font-weight: 650;
+  color: var(--green);
+}
+.clock-face {
+  padding: 30px 20px;
+}
+.clock-face small {
+  color: #d7eadf;
+  font-size: 15px;
+}
+.clock-face strong {
+  display: block;
+  font-size: clamp(36px, 10.8vw, 56px);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.clock-face.done {
+  background: #843823;
+}
+.clock-track {
+  margin: 12px 10px 0;
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #ffffff36;
+}
+.clock-track > div {
+  background: var(--gold);
+  height: 100%;
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+.preset-quick {
+  margin: 14px 0;
+  gap: 7px;
+}
+.preset-quick button {
+  background: #f3f6f0;
+  border: 1px solid transparent;
+}
+.preset-quick button[aria-pressed='true'],
+.preset-quick button:hover {
+  border-color: #8ab6a5;
+  background: #e9f5ef;
+  color: var(--green);
+}
+.clock-units {
+  justify-content: center;
+  gap: 20px;
+}
+.tool-dialog .clock-units label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-dialog .clock-units input {
+  width: 82px;
+  text-align: center;
+}
+.clock-actions {
+  margin: 18px 0 12px;
+}
+.clock-note button {
+  color: var(--green);
+  font-size: 13px;
+}
+.tool-tv {
+  width: min(86vw, 120vh);
+  margin: 5vh auto;
+}
+.tool-tv :is(.clock-face, .dice-stage) {
+  min-height: 64vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.tool-tv .clock-face strong {
+  font-size: min(12vw, 16vh);
+}
+.tool-tv .clock-face small,
+.tool-tv .roll-total {
+  font-size: 4vh;
+}
+.tool-tv .clock-track {
+  margin: 4vh 8vw 0;
+  height: 1.2vh;
+}
+.tool-tv .die-tile {
+  --size: min(14vw, 20vh);
+  margin: 1vw;
+}
+.tool-tv .dice-tray.few .die-tile {
+  --size: min(9vw, 14vh);
+}
+.tool-tv .dice-tray.several .die-tile {
+  --size: min(8vw, 10vh);
+  margin: 0.6vw;
+}
+.tool-tv .dice-tray.many .die-tile {
+  --size: min(6vw, 8vh);
+  margin: 0.25vw;
+}
+.tool-tv .die-tile small,
+.tool-tv .roll-total span {
+  font-size: 2.6vh;
+}
+.tool-tv .roll-total strong {
+  font-size: 7vh;
+}
+@media (max-width: 520px) {
+  .tool-dialog .dialog-content {
+    padding: 0 14px 14px;
+  }
+  .table-tools {
+    gap: 6px;
+  }
+  .table-tools > button {
+    flex: 1;
+    padding: 0 4px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .clock-actions,
+  .pool-row,
+  .preset-quick,
+  .dice-tray {
+    gap: 5px;
+  }
+  .tool-dialog .outline {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .tool-dialog .dice-count button {
+    width: 32px;
+  }
+  .pool-row .icon {
+    width: 28px;
+  }
+  .clock-actions button {
+    gap: 4px;
+  }
+  .tool-dialog button svg.lucide {
+    width: 16px;
+    height: 16px;
+  }
+  .tool-dialog .pool-row select {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  .tool-dialog .preset-quick button {
+    font-size: 13px;
+  }
+}
+.dice-tray:is(.many, .several) .die-tile small {
+  max-width: 7em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .roll-apply .outline {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .tool-dialog .roll-apply select {
+    font-size: 14px;
+    padding: 0 5px;
+  }
+  .tool-dialog .pool-more input {
+    width: 68px;
+    padding: 0 6px;
+  }
+}

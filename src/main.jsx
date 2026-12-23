@@ -300,6 +300,7 @@ function Details({
 function App() {
   const [scoreRoute, route] = useState(currentPage)
   const [projection, project] = useState(null)
+  const [tool, projectTool] = useState(null)
   useEffect(() => {
     function pop() {
       route(currentPage())
@@ -411,7 +412,7 @@ function App() {
     }
   }
   const detail = modal?.kind === 'detail' && games.find((g) => g.id === modal.id)
-  const remote = useController(results, detail, flash, projection)
+  const remote = useController(results, detail, flash, projection, tool)
   if (scoreRoute && (!scoreRoute.id || data || error)) {
     const game = games.find((g) => g.id === scoreRoute.id)
     return (
@@ -425,6 +426,7 @@ function App() {
           onGame={goScore}
           back={menu}
           projectScore={project}
+          projectTool={projectTool}
           connected={remote.connected}
           cast={data ? () => show({ kind: 'cast' }) : null}
         />
