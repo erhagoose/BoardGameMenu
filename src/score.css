@@ -596,7 +596,7 @@
   margin-left: auto;
   font-size: 3.5vw;
 }
-@media (max-width: 1140px) and (min-width: 761px) {
+@media (max-width: 1250px) and (min-width: 761px) {
   .top {
     gap: 18px;
   }
@@ -606,6 +606,16 @@
   }
   .top .search {
     width: 18vw;
+  }
+}
+@media (min-width: 761px) and (max-width: 830px) {
+  .top,
+  .top nav,
+  .top .right {
+    gap: 11px;
+  }
+  .top kbd {
+    display: none;
   }
 }
 @media (max-width: 880px) {

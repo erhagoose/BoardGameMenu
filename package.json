@@ -1,6 +1,6 @@
 {
   "name": "boardgamemenu",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "半日闲 · 家庭局域网桌游菜单",
   "scripts": {
     "test": "node --test test/*.test.js",

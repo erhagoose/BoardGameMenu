@@ -2,6 +2,8 @@
 
 一套跑在家里电脑上的中文桌游菜单。手机、平板和电视共用这台电脑的藏库。菜单、筛选、评分、中文名索引和已经保存的封面都可以在没有外网的局域网中使用。
 
+顶部「半日闲」使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 的三字子集，字体和 [SIL OFL 1.1 许可](public/fonts/MaShanZheng-OFL.txt) 随应用本地提供。
+
 ## 第一次使用
 
 1. 在这台 Mac 上双击 **启动桌游柜.command**。它会在后台启动服务并打开 [本机菜单](http://localhost:3721)。如果服务已经在运行，会直接打开菜单。关闭终端窗口不影响后台服务。

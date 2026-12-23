@@ -208,12 +208,21 @@ header {
   height: 78px;
   gap: clamp(36px, 4.2vw, 76px);
 }
+/* Local three-character subset. The rest of the interface uses the system font. */
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  src: url('/fonts/ma-shan-zheng-logo.woff') format('woff');
+  font-display: swap;
+  unicode-range: U+534A, U+65E5, U+95F2;
+}
 .logo {
-  font-size: 25px;
-  letter-spacing: 1px;
+  font-family: 'Ma Shan Zheng', 'Kaiti SC', KaiTi, STKaiti, serif;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: 0.045em;
   gap: 10px;
   white-space: nowrap;
-  font-weight: 850;
+  font-weight: 400;
   color: var(--dark);
 }
 .logo img {
@@ -245,6 +254,7 @@ nav button.current:after {
   border-radius: 4px 4px 0 0;
 }
 .right {
+  min-width: 0;
   margin-left: auto;
   gap: 26px;
 }
@@ -259,6 +269,7 @@ nav button.current:after {
   flex: 1;
 }
 .top .search {
+  min-width: 0;
   width: clamp(190px, 21vw, 328px);
 }
 .search input,
@@ -1379,7 +1390,7 @@ body:has(.remote) footer {
   margin-bottom: 2vh;
 }
 .tv .logo {
-  font-size: 2.1vw;
+  font-size: 2.65vw;
   color: white;
 }
 .tv .logo img {
@@ -1657,7 +1668,7 @@ body:has(.remote) footer {
     gap: 24px;
   }
   .logo {
-    font-size: 22px;
+    font-size: 28px;
   }
   .logo img {
     width: 36px;
@@ -1740,7 +1751,7 @@ body:has(.remote) footer {
     font-size: 13px;
   }
   .logo {
-    font-size: 21px;
+    font-size: 27px;
     gap: 7px;
   }
   .logo img {
@@ -2073,7 +2084,7 @@ body:has(.remote) footer {
     font-size: 16px;
   }
   .tv .logo {
-    font-size: 16px;
+    font-size: 20px;
   }
   .tvGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
