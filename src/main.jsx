@@ -1,3 +1,5 @@
+import { Profiles, SponsorFilter } from './profiles'
+import { PlayerAdmin } from './player-admin'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -46,6 +48,7 @@ import { Scoreboard } from './scoreboard'
 import './style.css'
 import './score.css'
 import './history.css'
+import './profiles.css'
 import { HistoryDialog } from './history'
 
 function currentPage() {
@@ -55,7 +58,7 @@ function currentPage() {
     : null
 }
 
-const initial = { n: 0, genres: [], limits: [], q: '', order: 'default', onlyFav: false }
+const initial = { n: 0, sponsors: [], genres: [], limits: [], q: '', order: 'default', onlyFav: false }
 const toggle = (items, item) =>
   items.includes(item) ? items.filter((i) => i !== item) : [...items, item]
 function Filter({ filters: f, patch, clear, games }) {
@@ -106,6 +109,11 @@ function Filter({ filters: f, patch, clear, games }) {
           </div>
         )}
       </section>
+      <SponsorFilter
+        games={games}
+        selected={f.sponsors}
+        toggle={(id) => patch({ sponsors: toggle(f.sponsors, id) })}
+      />
       <section>
         <h4>
           <Shapes />
@@ -362,7 +370,7 @@ function App() {
   if (scoreRoute && (!scoreRoute.id || data || error)) {
     const game = games.find((g) => g.id === scoreRoute.id)
     return (
-      <>
+      <Profiles.Provider value={data?.players || []}>
         <Scoreboard
           key={scoreRoute.id}
           game={game}
@@ -383,7 +391,7 @@ function App() {
             {toast}
           </div>
         )}
-      </>
+      </Profiles.Provider>
     )
   }
   if (!data)
@@ -427,7 +435,13 @@ function App() {
     clear: reset,
     games: onlyFav ? games.filter((g) => fav.includes(g.id)) : games,
   }
-  const filtered = !!(filters.n || filters.genres.length || filters.limits.length || filters.q)
+  const filtered = !!(
+    filters.n ||
+    filters.sponsors.length ||
+    filters.genres.length ||
+    filters.limits.length ||
+    filters.q
+  )
   const tab = (b, label, icon) => (
     <button className={onlyFav === b ? 'current' : ''} onClick={() => set({ ...initial, onlyFav: b })}>
       {icon}
@@ -435,7 +449,7 @@ function App() {
     </button>
   )
   return (
-    <>
+    <Profiles.Provider value={data.players || []}>
       <header>
         <div className="wrap top">
           <Logo />
@@ -626,7 +640,16 @@ function App() {
         </Dialog>
       )}
       {modal?.kind === 'account' && (
-        <Account data={data} close={close} done={done} add={() => open('lookup')} />
+        <Account
+          players={() => open('players')}
+          data={data}
+          close={close}
+          done={done}
+          add={() => open('lookup')}
+        />
+      )}
+      {modal?.kind === 'players' && admin && (
+        <PlayerAdmin games={games} refresh={refresh} close={close} />
       )}
       {modal?.kind === 'demo' && (
         <Dialog title="这是示例库" onClose={close}>
@@ -689,7 +712,6 @@ function App() {
       {modal?.kind === 'editor' && (
         <Editor
           game={modal.game}
-          games={games}
           close={close}
           back={modal.q !== undefined ? () => show({ kind: 'lookup', q: modal.q }) : null}
           done={async (text) => {
@@ -740,7 +762,7 @@ function App() {
           {toast}
         </div>
       )}
-    </>
+    </Profiles.Provider>
   )
 }
 createRoot(document.getElementById('root')).render(

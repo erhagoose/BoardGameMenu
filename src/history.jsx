@@ -1,3 +1,4 @@
+import { useProfiles, identify, withPlayerNames } from './profiles'
 import React, { useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
@@ -169,6 +170,7 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
     [busy, wait] = useState(false)
   const [refresh, reload] = useState(0)
   const access = useAccess(offline)
+  const players = useProfiles()
   const [notice, tell] = useState('')
   const reset = () => {
     date('')
@@ -216,14 +218,15 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
       wait(false)
     }
   }
-  const matches = rows.filter(
+  const resolved = rows.map((r) => withPlayerNames(r, players))
+  const matches = resolved.filter(
     (r) =>
       (!day || r.playedOn === day) &&
       (!title || r.title === title || (game?.name === title && game.id === r.gameId)) &&
       (!person || r.names.includes(person)),
   )
   const stats = summarize(matches)
-  const names = [...new Set(rows.flatMap((r) => r.names))]
+  const names = [...new Set(resolved.flatMap((r) => r.names))]
   const games = [...new Set([...(game ? [game.name] : []), ...rows.map((r) => r.title)])]
   function updated(text) {
     back()
@@ -232,6 +235,12 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
   }
   const save = (changes) =>
     run(async () => {
+      if (changes) {
+        const ids = identify(players, changes.names)
+        changes.playerIds = ids.map((id, i) =>
+          changes.names[i] === row.names[i] ? row.playerIds?.[i] || id : id,
+        )
+      }
       if (family) {
         if (changes) await request('records', { record: { ...row, ...changes }, version: row.version })
         else await request('records/' + row.id, { version: row.version }, 'DELETE')
@@ -513,7 +522,11 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                           className="match-summary"
                           disabled={busy}
                           onClick={() =>
-                            run(async () => view(family ? await request('records/' + m.id) : m))
+                            run(async () =>
+                              view(
+                                family ? withPlayerNames(await request('records/' + m.id), players) : m,
+                              ),
+                            )
                           }
                         >
                           <span>

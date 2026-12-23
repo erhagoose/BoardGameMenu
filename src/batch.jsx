@@ -100,7 +100,7 @@ export function Batch({ data, back, close, finish }) {
           <p>
             已自动选中唯一精确匹配。请核对版本，也可以从下拉列表改选或跳过。缺少人数或时长的游戏请单独添加。
           </p>
-          <SponsorOptions games={data.games} />
+          <SponsorOptions />
           <div className="batchRows">
             {rows.map((row) => (
               <div key={row.q}>

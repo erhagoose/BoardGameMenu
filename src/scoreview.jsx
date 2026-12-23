@@ -1,9 +1,17 @@
+import { Avatar, lookup, useProfiles } from './profiles'
 import React from 'react'
 import { Crown, Trophy, ListOrdered, PenLine } from 'lucide-react'
 import { project, standings } from '../scoring'
 export const points = (value) => (value > 0 ? '+' + value : String(value))
-export function Badge({ index }) {
-  return <span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>
+export function Badge({ index, name, id }) {
+  const player = lookup(useProfiles(), name, id)
+  return (
+    <Avatar
+      player={player}
+      className="player-badge"
+      fallback={<span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>}
+    />
+  )
 }
 
 export function Leaderboard({ snapshot }) {
@@ -21,7 +29,7 @@ export function Leaderboard({ snapshot }) {
       {ordered.map(({ i, name, total, rank }) => (
         <div className={'rank-item ' + (rank === 1 && round ? 'leading' : '')} key={i}>
           <span>{rank === 1 && round ? <Crown /> : rank}</span>
-          <Badge index={i} />
+          <Badge index={i} name={name} id={snapshot.playerIds?.[i]} />
           <b>{name}</b>
           <small>{round ? points(last[i]) : ''}</small>
           <strong>{total}</strong>

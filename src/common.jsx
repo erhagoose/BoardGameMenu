@@ -1,3 +1,4 @@
+import { Avatar, lookup, useProfiles } from './profiles'
 import React, { useEffect, useState, useRef } from 'react'
 import { X, Heart, Users, Clock, Star, Search, LibraryBig, Gift, LoaderCircle } from 'lucide-react'
 import { players, stats, types } from '../shared'
@@ -155,8 +156,8 @@ export function Cover({ game, children }) {
 export function Tag({ game }) {
   return <span className={'tag t' + types.indexOf(game.type)}>{game.type}</span>
 }
-export function SponsorOptions({ games }) {
-  const names = [...new Set(games.map((g) => g.sponsor).filter(Boolean))]
+export function SponsorOptions() {
+  const names = useProfiles().map((p) => p.name)
   return (
     <datalist id="sponsors">
       {names.map((name) => (
@@ -167,6 +168,7 @@ export function SponsorOptions({ games }) {
 }
 export function Rating({ game, expanded = false }) {
   const { like } = stats(game)
+  const player = lookup(useProfiles(), game.sponsor, game.sponsorId)
   return (
     <div className="scores">
       <span title="喜爱度 · 满分 5 分">
@@ -176,7 +178,7 @@ export function Rating({ game, expanded = false }) {
       </span>
       {game.sponsor && (
         <span className="sponsor-tag" title={'赞助人 · ' + game.sponsor}>
-          <Gift aria-hidden="true" />
+          <Avatar player={player} fallback={<Gift aria-hidden="true" />} />
           <b>{expanded ? '赞助人 · ' + game.sponsor : game.sponsor + ' 赞助'}</b>
         </span>
       )}

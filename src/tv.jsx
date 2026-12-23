@@ -1,3 +1,4 @@
+import { Profiles } from './profiles'
 import React, { useEffect, useRef, useState } from 'react'
 import { Cast, Expand, Monitor, ChevronLeft, ChevronRight, Minimize, X } from 'lucide-react'
 import {
@@ -300,15 +301,17 @@ export function Television() {
   }, [index, max, state, detail, scoreId])
   if (scoreId !== null && !state)
     return (
-      <Scoreboard
-        tvMode
-        key={scoreId}
-        gameId={scoreId}
-        game={map.get(scoreId)}
-        games={games}
-        onGame={scoreGame}
-        back={() => scoreGame(null)}
-      />
+      <Profiles.Provider value={data?.players || []}>
+        <Scoreboard
+          tvMode
+          key={scoreId}
+          gameId={scoreId}
+          game={map.get(scoreId)}
+          games={games}
+          onGame={scoreGame}
+          back={() => scoreGame(null)}
+        />
+      </Profiles.Provider>
     )
   const expand = async () => {
     try {
@@ -319,107 +322,113 @@ export function Television() {
     }
   }
   return (
-    <div className="tv">
-      <div className="tvHead">
-        <Logo />
-        {data?.demo && !state?.score && <span>示例库</span>}
-        <div className="tvLink">
-          {error ||
-            (state ? (
-              <>
-                <Cast />
-                已连接遥控器
-              </>
-            ) : (
-              room &&
-              data && (
+    <Profiles.Provider value={data?.players || []}>
+      <div className="tv">
+        <div className="tvHead">
+          <Logo />
+          {data?.demo && !state?.score && <span>示例库</span>}
+          <div className="tvLink">
+            {error ||
+              (state ? (
                 <>
-                  <div>
-                    扫码遥控 · 配对码<b>{room.code}</b>
-                  </div>
-                  <QR url={address(data) + '/?pair=' + room.code} />
+                  <Cast />
+                  已连接遥控器
                 </>
-              )
-            ))}
-        </div>
-        {state && (
-          <button
-            className="outline"
-            onClick={async () => {
-              await request('tv/' + room.code + '/exit', { key: room.viewer })
-              location.reload()
-            }}
-          >
-            断开
-          </button>
-        )}
-        <button
-          ref={fullscreenButton}
-          className="icon"
-          aria-label={full ? '退出全屏' : '全屏'}
-          onClick={expand}
-        >
-          {full ? <Minimize /> : <Expand />}
-        </button>
-        <a className="icon" aria-label="退出电视模式" href="/">
-          <X />
-        </a>
-      </div>
-      {state?.score ? (
-        <ScoreTV data={state.score} />
-      ) : detail ? (
-        <div className="tvDetail">
-          <Cover game={detail} />
-          <div>
-            <Tag game={detail} />
-            <h1>{detail.name}</h1>
-            <p>{detail.en !== detail.name && detail.en}</p>
-            <Meta game={detail} />
-            <Rating game={detail} expanded />
-            <p>{detail.notes}</p>
-            {!state && (
-              <div className="tv-actions">
-                <button autoFocus className="yellow" onClick={() => scoreGame(detail.id)}>
-                  计分板
-                </button>
-                <button className="outline" onClick={() => select(null)}>
-                  返回菜单
-                </button>
-              </div>
-            )}
+              ) : (
+                room &&
+                data && (
+                  <>
+                    <div>
+                      扫码遥控 · 配对码<b>{room.code}</b>
+                    </div>
+                    <QR url={address(data) + '/?pair=' + room.code} />
+                  </>
+                )
+              ))}
           </div>
-        </div>
-      ) : (
-        <>
-          <div className="tvGrid">
-            {visible.map((g) => (
-              <Card
-                game={g}
-                key={g.id}
-                onOpen={() => {
-                  if (!state) select(g.id)
-                }}
-              />
-            ))}
-            {!visible.length && <h2>{data ? '没有符合条件的游戏' : '正在连接…'}</h2>}
-          </div>
-          <div className="tvFoot">
-            <span>共 {shown.length} 款桌游</span>
-            <button disabled={!!state || index === 0} onClick={() => go(index - 1)} aria-label="上一页">
-              <ChevronLeft />
-            </button>
-            {index + 1} / {max}
+          {state && (
             <button
-              disabled={!!state || index + 1 >= max}
-              onClick={() => go(index + 1)}
-              aria-label="下一页"
+              className="outline"
+              onClick={async () => {
+                await request('tv/' + room.code + '/exit', { key: room.viewer })
+                location.reload()
+              }}
             >
-              <ChevronRight />
+              断开
             </button>
-            <span>{state ? '手机控制中 · ↑ 全屏按钮' : '首排 ↑ 全屏按钮 · 确认键查看'}</span>
+          )}
+          <button
+            ref={fullscreenButton}
+            className="icon"
+            aria-label={full ? '退出全屏' : '全屏'}
+            onClick={expand}
+          >
+            {full ? <Minimize /> : <Expand />}
+          </button>
+          <a className="icon" aria-label="退出电视模式" href="/">
+            <X />
+          </a>
+        </div>
+        {state?.score ? (
+          <ScoreTV data={state.score} />
+        ) : detail ? (
+          <div className="tvDetail">
+            <Cover game={detail} />
+            <div>
+              <Tag game={detail} />
+              <h1>{detail.name}</h1>
+              <p>{detail.en !== detail.name && detail.en}</p>
+              <Meta game={detail} />
+              <Rating game={detail} expanded />
+              <p>{detail.notes}</p>
+              {!state && (
+                <div className="tv-actions">
+                  <button autoFocus className="yellow" onClick={() => scoreGame(detail.id)}>
+                    计分板
+                  </button>
+                  <button className="outline" onClick={() => select(null)}>
+                    返回菜单
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <div className="tvGrid">
+              {visible.map((g) => (
+                <Card
+                  game={g}
+                  key={g.id}
+                  onOpen={() => {
+                    if (!state) select(g.id)
+                  }}
+                />
+              ))}
+              {!visible.length && <h2>{data ? '没有符合条件的游戏' : '正在连接…'}</h2>}
+            </div>
+            <div className="tvFoot">
+              <span>共 {shown.length} 款桌游</span>
+              <button
+                disabled={!!state || index === 0}
+                onClick={() => go(index - 1)}
+                aria-label="上一页"
+              >
+                <ChevronLeft />
+              </button>
+              {index + 1} / {max}
+              <button
+                disabled={!!state || index + 1 >= max}
+                onClick={() => go(index + 1)}
+                aria-label="下一页"
+              >
+                <ChevronRight />
+              </button>
+              <span>{state ? '手机控制中 · ↑ 全屏按钮' : '首排 ↑ 全屏按钮 · 确认键查看'}</span>
+            </div>
+          </>
+        )}
+      </div>
+    </Profiles.Provider>
   )
 }

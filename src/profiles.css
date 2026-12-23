@@ -1,0 +1,188 @@
+.portrait {
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 30%;
+  vertical-align: middle;
+}
+.initials {
+  background: #dfeedf;
+  color: var(--dark);
+  font-weight: 650;
+}
+.sponsor-tag .portrait {
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 35%;
+  margin: -0.13em 0 -0.13em -0.35em;
+}
+.check.sponsor-choice {
+  min-height: 40px;
+  gap: 8px;
+}
+.check.sponsor-choice .portrait {
+  width: 26px;
+  height: 26px;
+  margin-left: 0;
+  color: var(--dark);
+}
+.sponsor-choice b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sponsor-choice input {
+  flex: none;
+}
+.people-bar,
+.people-bar b,
+.photo-edit,
+.photo-edit > div,
+.person-row,
+.player-choices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.people-bar {
+  justify-content: space-between;
+  margin: 20px 0 14px;
+}
+.people-bar b {
+  color: var(--green);
+}
+.person-row {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  padding: 13px 4px;
+}
+.person-row b {
+  margin-right: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.person-row small {
+  flex: none;
+}
+.person-row:hover {
+  background: #f7faf6;
+}
+.person-row svg.lucide {
+  color: var(--green);
+}
+.person-row .portrait {
+  width: 45px;
+  height: 45px;
+  font-size: 18px;
+}
+.players-dialog small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.players-dialog small[role='status'] {
+  color: var(--green);
+  display: block;
+  margin: 10px 0;
+}
+.people-empty {
+  text-align: center;
+  border-radius: 14px;
+  background: #f6f8f4;
+  padding: 34px;
+  color: var(--muted);
+}
+.photo-edit {
+  padding: 18px;
+  border-radius: 15px;
+  background: #f4f7f1;
+  gap: 18px;
+  margin-bottom: 9px;
+}
+.photo-edit .portrait {
+  height: 84px;
+  width: 84px;
+  font-size: 32px;
+}
+.photo-edit > div {
+  flex-wrap: wrap;
+}
+.photo-edit input[hidden] {
+  display: none;
+}
+.photo-edit .red {
+  font-size: 13px;
+}
+.players-dialog form label {
+  margin-top: 18px;
+}
+.player-choices {
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0 17px;
+  max-height: 178px;
+  overflow: auto;
+  padding: 3px;
+}
+.player-choices button {
+  max-width: 100%;
+  background: #f8faf6;
+  border: 1px solid #e1e7de;
+  border-radius: 13px;
+  padding: 5px 10px 5px 5px;
+  gap: 7px;
+}
+.player-choices button b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 550;
+}
+.player-choices .portrait {
+  width: 29px;
+  height: 29px;
+  font-size: 13px;
+}
+.player-choices button[aria-pressed='true'],
+.player-choices button:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: #e7f3ea;
+}
+.player-choices button svg.lucide {
+  width: 16px;
+}
+.player-names .active-seat input {
+  border-color: var(--green);
+  background: #f6fbf6;
+}
+.player-names .player-badge,
+.score-entry .player-badge {
+  width: 32px;
+  height: 32px;
+}
+.tv-ranks .portrait {
+  height: 7vh;
+  width: 7vh;
+}
+@media (max-width: 760px) {
+  .player-names .portrait,
+  .score-entry .portrait {
+    height: 25px;
+    width: 25px;
+  }
+  .photo-edit {
+    padding: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .score-entries .score-entry img.portrait {
+    display: block;
+    width: 21px;
+    height: 21px;
+  }
+}

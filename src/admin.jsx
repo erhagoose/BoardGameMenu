@@ -1,9 +1,11 @@
+import { PlayerChoices } from './profiles'
 import { Devices } from './family'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Plus,
   Trash2,
   ShieldCheck,
+  Users,
   ImagePlus,
   ChevronDown,
   ChevronRight,
@@ -57,7 +59,7 @@ function useAction() {
     ),
   }
 }
-export function Account({ data, close, done, add }) {
+export function Account({ data, close, done, add, players }) {
   const [change, setChange] = useState(false),
     [restore, setRestore] = useState(null),
     [visible, toggle] = useState(false)
@@ -142,7 +144,8 @@ export function Account({ data, close, done, add }) {
         <>
           <h3>用备份替换当前藏库？</h3>
           <p>
-            将恢复 {restore.games.length} 款桌游，当前游戏和评分会被覆盖。建议先
+            将恢复 {restore.games.length} 款桌游，当前游戏和评分会被覆盖。
+            {restore.version === 2 && '玩家档案和头像也会替换。'}建议先
             <a href="/api/backup" download>
               下载当前备份
             </a>
@@ -170,6 +173,11 @@ export function Account({ data, close, done, add }) {
       ) : (
         <>
           <div className="menu">
+            <button onClick={players}>
+              <Users />
+              玩家管理
+              <ChevronRight />
+            </button>
             <button onClick={() => manage(true)}>
               <ShieldCheck />
               计分设备
@@ -193,10 +201,10 @@ export function Account({ data, close, done, add }) {
                 {demo ? '隐藏示例，使用空白桌游柜' : '查看示例库'}
               </button>
             )}
-            {!demo && data.games.length > 0 && (
+            {((!demo && data.games.length > 0) || data.players?.length > 0) && (
               <a download href="/api/backup">
                 <Download />
-                备份桌游和评分
+                备份桌游、评分和玩家
               </a>
             )}
             <button onClick={() => input.current.click()}>
@@ -217,8 +225,12 @@ export function Account({ data, close, done, add }) {
                     try {
                       d = JSON.parse(await file.text())
                     } catch {}
-                    if (d?.version !== 1 || !Array.isArray(d.games) || !d.games.length)
-                      throw Error('请选择含桌游数据的有效 JSON 备份')
+                    if (
+                      ![1, 2].includes(d?.version) ||
+                      !Array.isArray(d.games) ||
+                      (!d.games.length && !d.players?.length)
+                    )
+                      throw Error('请选择有效的桌游柜 JSON 备份')
                     setRestore(d)
                   })
               }}
@@ -360,7 +372,7 @@ export function Lookup({ data, close, edit, finish, query = '' }) {
   )
 }
 
-export function Editor({ game, games, close, done, back }) {
+export function Editor({ game, close, done, back }) {
   const [g, set] = useState(() => ({
     ...game,
     min: game.min || '',
@@ -497,12 +509,16 @@ export function Editor({ game, games, close, done, back }) {
           <input
             maxLength={24}
             list="sponsors"
-            placeholder="选填，填写昵称后会在桌游卡片上显示"
+            placeholder="选填，可选已有玩家，输入新昵称会创建档案"
             value={g.sponsor || ''}
             onChange={(e) => patch({ sponsor: e.target.value })}
           />
         </label>
-        <SponsorOptions games={games} />
+        <SponsorOptions />
+        <PlayerChoices
+          selected={g.sponsor}
+          choose={(name) => patch({ sponsor: g.sponsor === name ? '' : name })}
+        />
         <label>
           玩法简介或备注
           <textarea
@@ -534,6 +550,7 @@ export function Editor({ game, games, close, done, back }) {
                 maxLength={24}
                 value={r.name}
                 placeholder="昵称"
+                list="sponsors"
                 onChange={(e) => rate(i, { name: e.target.value })}
               />
             </label>

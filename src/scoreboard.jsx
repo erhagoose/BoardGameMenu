@@ -1,3 +1,4 @@
+import { PlayerChoices, Avatar, lookup, useProfiles, identify, withPlayerNames } from './profiles'
 import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -55,10 +56,60 @@ function read(key, fallback) {
 function namesFor(names, count) {
   return Array.from({ length: count }, (_, i) => names[i]?.trim() || defaultName(i))
 }
+function Roster({ names, count, change }) {
+  const [slot, focus] = useState(0)
+  const seat = Math.min(slot, count - 1)
+  const players = useProfiles()
+  function replace(i, name) {
+    const next = names.slice()
+    next[i] = name
+    change(next)
+  }
+  function pick(name) {
+    const next = names.slice()
+    const other = next.findIndex((n) => n?.trim() === name)
+    if (other >= 0 && other !== seat) next[other] = next[seat] || ''
+    next[seat] = name
+    change(next)
+    focus((seat + 1) % count)
+  }
+  return (
+    <>
+      <div className="player-names">
+        {Array.from({ length: count }, (_, i) => (
+          <label key={i} className={players.length && i === seat ? 'active-seat' : ''}>
+            <Badge index={i} name={names[i]} />
+            <input
+              aria-label={defaultName(i) + ' 昵称'}
+              placeholder={defaultName(i)}
+              maxLength={24}
+              value={names[i] || ''}
+              onFocus={(e) => {
+                focus(i)
+                e.target.select()
+              }}
+              onChange={(e) => replace(i, e.target.value)}
+            />
+          </label>
+        ))}
+      </div>
+      {!!players.length && (
+        <>
+          <small>为第 {seat + 1} 位选择玩家 · 点昵称框可换座位</small>
+          <PlayerChoices selected={names[seat]} choose={pick} />
+        </>
+      )}
+    </>
+  )
+}
 function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
   const [preset, pick] = useState(previous?.preset || 0)
   const [custom, setCustom] = useState(previous?.finished && game ? null : previous?.rules || null)
-  const [names, rename] = useState(() => previous?.names || read(recentKey, []))
+  const profiles = useProfiles()
+  const [names, rename] = useState(() => {
+    const recent = previous || read(recentKey, [])
+    return Array.isArray(recent) ? recent : withPlayerNames(recent, profiles).names
+  })
   const [error, showError] = useState('')
   const selected = templates.find((t) => t.id === preset)
   const rules = custom || defaults(game || { bgg: preset }, party)
@@ -86,6 +137,7 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
     onStart({
       title,
       names: roster,
+      playerIds: identify(profiles, roster),
       rules: settings,
       rounds: [],
       finished: false,
@@ -121,25 +173,7 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
             </button>
           </div>
         </div>
-        <div className="player-names">
-          {Array.from({ length: count }, (_, i) => (
-            <label key={i}>
-              <Badge index={i} />
-              <input
-                aria-label={'玩家 ' + (i + 1) + ' 昵称'}
-                placeholder={defaultName(i)}
-                maxLength={24}
-                value={names[i] || ''}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => {
-                  const copy = names.slice()
-                  copy[i] = e.target.value
-                  rename(copy)
-                }}
-              />
-            </label>
-          ))}
-        </div>
+        <Roster names={names} change={rename} count={count} />
         <small>
           {game && (count < game.min || count > game.max)
             ? '人数超出这款游戏的建议范围，也可以继续。'
@@ -212,7 +246,7 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
   )
 }
 
-function Entries({ names, draft, change, step, values, tvMode }) {
+function Entries({ names, playerIds, draft, change, step, values, tvMode }) {
   return (
     <div className="score-entries">
       {names.map((name, i) => {
@@ -223,7 +257,7 @@ function Entries({ names, draft, change, step, values, tvMode }) {
         const current = Number(value) || 0
         return (
           <div className="score-entry" key={i}>
-            <Badge index={i} />
+            <Badge index={i} name={name} id={playerIds?.[i]} />
             <div className="score-person">
               <b>{name}</b>
               {values && (
@@ -310,7 +344,8 @@ export function Scoreboard({
   const access = useAccess(offline)
   const [share, setShare] = useState(false)
   const [status, report] = useState('')
-  const board = book.active
+  const profiles = useProfiles()
+  const board = useMemo(() => withPlayerNames(book.active, profiles), [book.active, profiles])
   const draft = book.draft
   const setup = !board || resetting
   useScoreRemote({
@@ -370,7 +405,10 @@ export function Scoreboard({
       draft: emptyScores(active.names.length),
     })
     try {
-      localStorage.setItem(recentKey, JSON.stringify(active.names))
+      localStorage.setItem(
+        recentKey,
+        JSON.stringify({ names: active.names, playerIds: active.playerIds }),
+      )
     } catch {}
     reset(false)
     setError('')
@@ -565,6 +603,7 @@ export function Scoreboard({
                   </div>
                   <small>输入本轮增减分，留空记 0。加减按钮每次调整 {board.rules.step} 分。</small>
                   <Entries
+                    playerIds={board.playerIds}
                     tvMode={tvMode}
                     names={board.names}
                     draft={draft}
@@ -618,6 +657,7 @@ export function Scoreboard({
           wide
         >
           <Entries
+            playerIds={board.playerIds}
             tvMode={tvMode}
             names={board.names}
             step={board.rules.step}
@@ -654,25 +694,11 @@ export function Scoreboard({
       )}
       {dialog?.kind === 'rename' && (
         <Dialog title="修改昵称" onClose={close}>
-          <div className="player-names">
-            {dialog.names.map((name, i) => (
-              <label key={i}>
-                <Badge index={i} />
-                <input
-                  aria-label={defaultName(i) + ' 昵称'}
-                  maxLength={24}
-                  value={name}
-                  placeholder={defaultName(i)}
-                  onChange={(e) =>
-                    show({
-                      ...dialog,
-                      names: dialog.names.map((v, j) => (i === j ? e.target.value : v)),
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
+          <Roster
+            names={dialog.names}
+            count={board.names.length}
+            change={(names) => show({ ...dialog, names, warning: false })}
+          />
           {dialog.warning && <small className="red">请使用不同的昵称</small>}
           <div className="actions">
             <button
@@ -680,7 +706,7 @@ export function Scoreboard({
               onClick={() => {
                 const names = namesFor(dialog.names, board.names.length)
                 if (new Set(names).size !== names.length) return show({ ...dialog, warning: true })
-                commit({ active: { ...board, names } })
+                commit({ active: { ...board, names, playerIds: identify(profiles, names) } })
                 close()
               }}
             >
@@ -752,6 +778,7 @@ export function Scoreboard({
 }
 
 export function ScoreTV({ data }) {
+  const profiles = useProfiles()
   const [page, setPage] = useState(0)
   const ordered = standings(data.names, data.values, data.rules.win)
   const pages = Math.ceil(ordered.length / 8)
@@ -775,6 +802,7 @@ export function ScoreTV({ data }) {
         {ordered.slice(page * 8, page * 8 + 8).map(({ i, name, total, rank }) => (
           <div className={rank === 1 && data.round ? 'winner' : ''} key={i}>
             <em>{rank === 1 && data.round ? <Crown /> : rank}</em>
+            <Avatar player={lookup(profiles, name, data.playerIds?.[i])} fallback={null} />
             <div>
               <b>{name}</b>
               <span>{data.round ? '上轮 ' + points(data.last[i]) : '起始分'}</span>
