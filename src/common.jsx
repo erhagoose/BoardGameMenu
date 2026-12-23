@@ -1,6 +1,17 @@
 import { Avatar, lookup, useProfiles } from './profiles'
 import React, { useEffect, useState, useRef } from 'react'
-import { X, Heart, Users, Clock, Star, Search, LibraryBig, Gift, LoaderCircle } from 'lucide-react'
+import {
+  X,
+  Heart,
+  Users,
+  Clock,
+  Star,
+  Search,
+  LibraryBig,
+  Gift,
+  UserRound,
+  LoaderCircle,
+} from 'lucide-react'
 import { players, stats, types } from '../shared'
 import QRCode from 'qrcode'
 export async function request(path, body, method = body ? 'POST' : 'GET') {
@@ -167,12 +178,17 @@ export function Rating({ game, expanded = false }) {
         {like || '—'}
         {expanded && <small>喜爱度</small>}
       </span>
-      {game.sponsor && (
-        <span className="sponsor-tag" title={'赞助人 · ' + game.sponsor}>
-          <Avatar player={player} fallback={<Gift aria-hidden="true" />} />
-          <b>{expanded ? '赞助人 · ' + game.sponsor : game.sponsor + ' 赞助'}</b>
-        </span>
-      )}
+      {game.sponsor &&
+        (expanded ? (
+          <span className="sponsor-tag">
+            <Avatar player={player} fallback={<Gift aria-hidden="true" />} />
+            <b>赞助人 · {game.sponsor}</b>
+          </span>
+        ) : (
+          <span className="card-sponsor" role="img" aria-label={'赞助人 · ' + game.sponsor}>
+            <Avatar player={player} fallback={<UserRound aria-hidden="true" />} />
+          </span>
+        ))}
     </div>
   )
 }
