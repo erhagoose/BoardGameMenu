@@ -843,8 +843,8 @@
 .turn-actions {
   margin-left: auto;
 }
-.turn-clock select {
-  width: auto;
+.turn-clock .tool-select > button {
+  width: 100%;
   max-width: 100%;
   margin: 0;
   height: 40px;
@@ -852,7 +852,7 @@
   border: none;
   min-width: 0;
 }
-.turn-person select {
+.turn-person .tool-select {
   flex: 1;
   font-weight: 650;
 }

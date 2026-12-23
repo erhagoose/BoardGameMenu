@@ -40,9 +40,9 @@ function flight(t) {
   return 0
 }
 
-export function pose(value, index, t) {
+export function pose(value, index, t, heading) {
   const dir = index % 2 ? 1 : -1
-  const yaw = dir * (14 + ((value * 5 + index * 7) % 13)) * rad + dir * 2.3 * (1 - t) ** 2
+  const yaw = (heading ?? dir * (14 + ((value * 5 + index * 7) % 13)) * rad) + dir * 2.3 * (1 - t) ** 2
   const spin = (1 - t) ** 2
   const rock = t < 0.74 ? 0 : Math.sin(((t - 0.74) * Math.PI * 3) / 0.26) * (1 - t) * 0.9
   const pitch = [0, 0, -90, 0, 0, 90, 180][value] * rad + 11.5 * spin + rock

@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react'
+import { prepare, paintPoly } from './poly-paint'
 import { faces, core, radius, pose, projectPoint, rollDelay, rollDuration } from './die-geometry'
 
 // Paint in units of one die. A canvas per die keeps the tray responsive without
@@ -86,11 +87,9 @@ function facePlane(ctx, face, normal, projected, hue) {
   ctx.restore()
 }
 
-function draw(ctx, size, value, index, hue, t) {
+function drawCube(ctx, value, index, hue, t) {
   const { axes, center, height, x, z } = pose(value, index, t)
   const projected = axes.map(projectPoint)
-  ctx.setTransform(size, 0, 0, size, size * 1.25, size * 1.75)
-  ctx.clearRect(-1.25, -1.75, 2.5, 3)
   shadow(ctx, x + 0.14 + height * 0.16, z + 0.27, 0.91 + height * 0.18, 0.69, 0.48 - height * 0.34)
   shadow(ctx, x + 0.035, z + 0.25, 0.7, 0.62, 0.64 * Math.max(0, 1 - height * 3))
   ctx.translate(center[0], center[1])
@@ -127,16 +126,20 @@ function draw(ctx, size, value, index, hue, t) {
   }
 }
 
-export function Cube({ value, index, hue, rolling }) {
+export function DieCanvas({ sides, value, digits, symbol, index, hue, rolling }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const canvas = ref.current
     const context = canvas.getContext('2d')
+    const model = sides === 6 && !symbol ? null : prepare({ sides, value, digits, symbol })
     const start = performance.now() + rollDelay(index)
     let frame, size
     function render() {
       const t = rolling ? Math.min(1, Math.max(0, (performance.now() - start) / rollDuration)) : 1
-      draw(context, size, value, index, hue, t)
+      context.setTransform(size, 0, 0, size, size * 1.25, size * 1.75)
+      context.clearRect(-1.25, -1.75, 2.5, 3)
+      if (model) paintPoly(context, model, index, hue, t, shadow)
+      else drawCube(context, value, index, hue, t)
       if (t < 1) frame = requestAnimationFrame(render)
     }
     function resize() {
@@ -156,6 +159,6 @@ export function Cube({ value, index, hue, rolling }) {
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [value, index, hue, rolling])
+  }, [value, sides, digits, symbol, index, hue, rolling])
   return <canvas className="table-cube" ref={ref} />
 }

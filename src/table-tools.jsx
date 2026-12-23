@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Dices, Timer, Play, Pause, Flag, Volume2, VolumeX, RotateCcw } from 'lucide-react'
 import { clockValue, clockDone, pauseClock, timeLabel, maxTime } from '../tabletop'
+import { chime } from './sound'
 import { Dialog, useLocal } from './common'
 import { CastDice, DicePanel, starter } from './dice'
 import './table-tools.css'
@@ -48,7 +49,7 @@ function ClockFace({ clock }) {
   )
 }
 
-function ClockPanel({ clock, set, sound, mute, unlock, switchMode }) {
+function ClockPanel({ clock, set, sound, mute, unlock, switchMode, tvSound }) {
   const { mode, duration, elapsed, started, laps } = clock
   const down = mode === 'down'
   const [minutes, min] = useState(String(Math.floor(duration / 60000)))
@@ -71,6 +72,7 @@ function ClockPanel({ clock, set, sound, mute, unlock, switchMode }) {
   }
   const custom = parseDuration(minutes, seconds)
   const valid = custom > 0
+  const audible = tvSound ? tvSound.enabled && tvSound.ready : sound
   const done = clockDone(clock)
   const running = !!started && !done
   const ready = !running && (!elapsed || done)
@@ -81,7 +83,7 @@ function ClockPanel({ clock, set, sound, mute, unlock, switchMode }) {
   }
   function toggle() {
     if (running) return set(pauseClock(clock))
-    if (down && sound) unlock()
+    if (down && sound && !tvSound) unlock()
     const next = ready ? fresh(mode, down ? custom : duration) : clock
     set({ ...next, started: Date.now() })
   }
@@ -176,14 +178,17 @@ function ClockPanel({ clock, set, sound, mute, unlock, switchMode }) {
         <small>关闭面板后仍会计时</small>
         {down && (
           <button
-            aria-pressed={sound}
+            aria-pressed={audible}
+            data-tv-sound={tvSound ? true : undefined}
             onClick={() => {
+              if (tvSound) return tvSound.toggle()
               if (!sound) unlock()
               mute(!sound)
             }}
           >
-            {sound ? <Volume2 /> : <VolumeX />}
-            {sound ? '提示音已开' : '提示音已关'}
+            {audible ? <Volume2 /> : <VolumeX />}
+            {tvSound ? '电视音效' : '提示音'}
+            {audible ? '已开' : '已关'}
           </button>
         )}
       </div>
@@ -204,23 +209,7 @@ function ClockPanel({ clock, set, sound, mute, unlock, switchMode }) {
   )
 }
 
-function chime(ctx) {
-  if (!ctx || ctx.state !== 'running') return
-  for (const [i, hz] of [659, 880, 1046].entries()) {
-    const tone = ctx.createOscillator(),
-      gain = ctx.createGain()
-    const t = ctx.currentTime + 0.17 * i
-    tone.frequency.value = hz
-    gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(0.12, t + 0.012)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6)
-    tone.connect(gain).connect(ctx.destination)
-    tone.start(t)
-    tone.stop(t + 0.62)
-  }
-}
-
-export function TableTools({ gameId, board, change, draft, projectTool, children }) {
+export function TableTools({ tvSound, gameId, board, change, draft, projectTool, children }) {
   const key = 'shelf.tools.' + (gameId || 'general')
   const [dice, setDice] = useLocal(key + '.dice', { config: starter, current: null, history: [] })
   const [clock, setClock] = useLocal(key + '.clock', fresh())
@@ -248,10 +237,13 @@ export function TableTools({ gameId, board, change, draft, projectTool, children
   )
   useEffect(() => {
     if (done && clock.started) {
-      if (sound && clock.mode === 'down') chime(audio.current)
+      if (clock.mode === 'down') {
+        if (tvSound) tvSound.chime()
+        else if (sound) chime(audio.current)
+      }
       setClock(pauseClock(clock))
     }
-  }, [clock, done, sound, setClock])
+  }, [clock, done, sound, setClock, tvSound])
   const displayed = panel === 'clock' ? clock : panel === 'dice' ? dice.current : null
   useEffect(() => {
     if (!projectTool) return
@@ -303,6 +295,7 @@ export function TableTools({ gameId, board, change, draft, projectTool, children
         <Dialog kind="tool-dialog" title="掷骰子" onClose={close}>
           <DicePanel
             data={dice}
+            tvSound={tvSound}
             set={setDice}
             board={board}
             draft={draft}
@@ -317,6 +310,7 @@ export function TableTools({ gameId, board, change, draft, projectTool, children
             switchMode={switchMode}
             clock={clock}
             set={setClock}
+            tvSound={tvSound}
             sound={sound}
             mute={mute}
             unlock={unlock}

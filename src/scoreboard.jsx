@@ -1,4 +1,5 @@
 import { PlayerChoices, useProfiles, identify, withPlayerNames } from './profiles'
+import { SoundButton, useAlarm } from './tv-sound'
 import { TableTools } from './table-tools'
 import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
@@ -336,6 +337,7 @@ export function Scoreboard({
   connected,
   offline,
   tvMode = false,
+  tvSound,
   projectScore = noop,
   projectTool,
 }) {
@@ -350,6 +352,7 @@ export function Scoreboard({
   const [status, report] = useState('')
   const profiles = useProfiles()
   const board = useMemo(() => withPlayerNames(book.active, profiles), [book.active, profiles])
+  useAlarm(book.timer?.deadline, false, tvSound)
   const draft = book.draft
   const setup = !board || resetting
   useScoreRemote({
@@ -485,6 +488,7 @@ export function Scoreboard({
           </span>
           {tvMode && <span className="remote-help">↑ ↓ 选择 · ← → 调分 · 确认键前往保存</span>}
           <div className="score-utils">
+            {tvSound && <SoundButton sound={tvSound} />}
             <button onClick={() => show({ kind: 'archive' })} aria-label="战绩">
               <History />
               <span>战绩</span>
@@ -544,6 +548,7 @@ export function Scoreboard({
           )}
         </div>
         <TableTools
+          tvSound={tvSound}
           gameId={gameId}
           board={!setup && !board.finished ? board : null}
           change={changeDraft}

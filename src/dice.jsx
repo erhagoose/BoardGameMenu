@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react'
 import { Dices, LockKeyhole, Minus, Plus, Trash2, RotateCcw, Bookmark, Check } from 'lucide-react'
 import { diceTotal, maxDice, rollDice } from '../tabletop'
 import { validScore } from '../scoring'
+import { ToolSelect } from './tool-select'
+import { PlayerFace } from './scoreview'
 import { useLocal } from './common'
-import { Cube } from './die-canvas'
-import { rollDelay, rollDuration, rollTime } from './die-geometry'
+import { DieCanvas } from './die-canvas'
+import { diceParts } from './poly-paint'
+import { rollTime } from './die-geometry'
 
 const motionEnabled = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -15,36 +18,19 @@ function Die({ die: { value, sides }, index, rolling }) {
   const hue = [39, 13, 184, 267, 211, 338][index % 6]
   return (
     <span
-      className={sides === 6 ? 'cube-space' : 'die-flight'}
+      className={'die-space' + (sides === 100 ? ' percentile' : '')}
       aria-hidden="true"
-      style={{
-        '--hue': hue,
-        '--lag': rollDelay(index) + 'ms',
-        '--duration': rollDuration + 'ms',
-        '--drift': (index % 2 ? 1 : -1) * 0.12 + 'em',
-      }}
+      data-sides={sides}
     >
-      {sides === 6 ? (
-        <Cube value={value} index={index} hue={hue} rolling={rolling} />
-      ) : (
-        <span
-          data-sides={sides}
-          className={'gem-die ' + (sides === 2 ? 'coin' : !sides ? 'symbol' : 'poly')}
-        >
-          <b
-            style={{
-              fontSize:
-                !sides && String(value).length > 6
-                  ? '.16em'
-                  : String(value).length >= 3
-                    ? '.24em'
-                    : '.36em',
-            }}
-          >
-            {value}
-          </b>
-        </span>
-      )}
+      {diceParts(sides, value).map((part, j) => (
+        <DieCanvas
+          key={j}
+          {...part}
+          index={index + j}
+          hue={j ? (hue + 42) % 360 : hue}
+          rolling={rolling}
+        />
+      ))}
     </span>
   )
 }
@@ -82,7 +68,7 @@ export function DiceStage({ roll, lock, rolling = false, preview = false }) {
                   : die.sides
                     ? 'D' + die.sides
                     : '自定义'}
-                {count <= 6 && die.sides === 6 && !rolling && !preview ? ' · ' + die.value : ''}
+                {count <= 6 && !!die.sides && !rolling && !preview ? ' · ' + die.value : ''}
               </small>
             </>
           )
@@ -140,19 +126,16 @@ function Pool({ config, update }) {
       {groups.map((g, i) => (
         <div className="dice-group" key={i}>
           <div className="pool-row">
-            <select
-              aria-label={'第 ' + (i + 1) + ' 组骰子类型'}
+            <ToolSelect
+              label={'第 ' + (i + 1) + ' 组骰子类型'}
               value={g.type}
-              onChange={(e) => patch(i, { type: e.target.value })}
-            >
-              {standard.map((n) => (
-                <option value={n} key={n}>
-                  D{n} · {n} 面
-                </option>
-              ))}
-              <option value="number">自定义面数</option>
-              <option value="text">文字与图案</option>
-            </select>
+              onChange={(type) => patch(i, { type })}
+              options={[
+                ...standard.map((n) => ({ value: String(n), label: 'D' + n + ' · ' + n + ' 面' })),
+                { value: 'number', label: '自定义面数' },
+                { value: 'text', label: '文字与图案' },
+              ]}
+            />
             <div className="dice-count">
               <button
                 aria-label="减少骰子"
@@ -232,25 +215,26 @@ function Pool({ config, update }) {
   )
 }
 
-function AddScore({ names, draft, change, total, done }) {
+function AddScore({ names, playerIds, draft, change, total, done }) {
   const [seat, select] = useState('')
   const next = Number(draft[seat] || 0) + (total ?? 0)
   const valid = seat !== '' && total !== null && validScore(next)
   return (
     <div className="roll-apply">
-      <select
+      <ToolSelect
+        label="加到本轮得分"
         disabled={total === null}
-        aria-label="加到本轮得分"
         value={seat}
-        onChange={(e) => select(e.target.value)}
-      >
-        <option value="">选择玩家记分</option>
-        {names.map((n, i) => (
-          <option key={i} value={i}>
-            {n}
-          </option>
-        ))}
-      </select>
+        onChange={select}
+        options={[
+          { value: '', label: '选择玩家记分' },
+          ...names.map((n, i) => ({
+            value: String(i),
+            label: n,
+            icon: <PlayerFace name={n} id={playerIds?.[i]} />,
+          })),
+        ]}
+      />
       <button
         className="outline"
         disabled={!valid}
@@ -266,7 +250,7 @@ function AddScore({ names, draft, change, total, done }) {
   )
 }
 
-export function DicePanel({ data, set, board, draft, change, close }) {
+export function DicePanel({ tvSound, data, set, board, draft, change, close }) {
   const { config, history, current } = data
   const held = current?.dice.flatMap((d, i) => (d.held ? [i] : [])) || []
   function lock(index) {
@@ -296,6 +280,7 @@ export function DicePanel({ data, set, board, draft, change, close }) {
     const result = rollDice(config, current, keep)
     const entry = { ...result, label: notation(config) }
     set({ ...data, current: result, history: [entry, ...history].slice(0, 20) })
+    tvSound?.roll(result.dice, motionEnabled())
     animate(motionEnabled())
   }
   const allHeld = current && held.length === current.dice.length
@@ -333,11 +318,16 @@ export function DicePanel({ data, set, board, draft, change, close }) {
           </button>
         )}
       </div>
-      <small className="dice-help">点骰子可锁定，重掷时保留点数。</small>
+      <small className="dice-help">
+        {preview?.dice.some((d) => d.sides === 4) && '四面骰看尖顶。'}
+        {preview?.dice.some((d) => d.sides === 100) && '百分骰左读十位、右读个位，00 和 0 表示 100。'}
+        点骰子可锁定，重掷时保留点数。
+      </small>
       {board && (config.groups.some((g) => g.type !== 'text') || total !== null) ? (
         <AddScore
           key={current?.at}
           names={board.names}
+          playerIds={board.playerIds}
           draft={draft}
           change={change}
           total={rolling || current?.applied ? null : total}

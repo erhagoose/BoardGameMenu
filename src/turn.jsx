@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { ToolSelect } from './tool-select'
 import { PlayerFace } from './scoreview'
 import { Timer, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 
@@ -42,31 +43,24 @@ export function TurnTimer({ timer, names, playerIds, set }) {
   return (
     <div className={'turn-clock' + (seconds ? '' : ' expired')}>
       <div className="turn-person">
-        <PlayerFace name={names[player]} id={playerIds?.[player]} />
-        <select
-          aria-label="行动玩家"
+        <ToolSelect
+          label="行动玩家"
           value={player}
-          onChange={(e) => set(fresh(duration, Number(e.target.value)))}
-        >
-          {names.map((n, i) => (
-            <option value={i} key={i}>
-              {n}
-            </option>
-          ))}
-        </select>
+          onChange={(i) => set(fresh(duration, i))}
+          options={names.map((n, i) => ({
+            value: i,
+            label: n,
+            icon: <PlayerFace name={n} id={playerIds?.[i]} />,
+          }))}
+        />
       </div>
       <strong role="timer">{display(seconds)}</strong>
-      <select
-        aria-label="每人时间"
+      <ToolSelect
+        label="每人时间"
         value={duration}
-        onChange={(e) => set(fresh(Number(e.target.value), player))}
-      >
-        {[15, 30, 60, 90, 120, 180, 300].map((d) => (
-          <option key={d} value={d}>
-            {d} 秒
-          </option>
-        ))}
-      </select>
+        onChange={(d) => set(fresh(d, player))}
+        options={[15, 30, 60, 90, 120, 180, 300].map((d) => ({ value: d, label: d + ' 秒' }))}
+      />
       <div className="turn-actions">
         <button className="primary" onClick={toggle}>
           {running ? <Pause /> : <Play />}

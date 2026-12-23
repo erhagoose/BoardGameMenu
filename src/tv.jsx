@@ -1,3 +1,4 @@
+import { useTVSound, SoundButton } from './tv-sound'
 import { ToolTV } from './table-tools'
 import { Profiles } from './profiles'
 import React, { useEffect, useRef, useState } from 'react'
@@ -74,7 +75,7 @@ export function useController(games, detail, flash, score, tool) {
         page,
         detail: detail?.id,
         score,
-        tool,
+        tool: tool?.kind === 'dice' && Date.now() - tool.at > 2000 ? { ...tool, animate: false } : tool,
         sentAt: Date.now(),
         rev: ++seq.current,
       }).catch((e) => {
@@ -242,6 +243,7 @@ export function Television() {
     [page, go] = useState(0),
     [full, setFull] = useState(false),
     [error, alert] = useState('')
+  const sound = useTVSound(state)
   const active = useRef(null)
   const fullscreenButton = useRef(null)
   const previousControl = useRef(null)
@@ -386,6 +388,7 @@ export function Television() {
       <Profiles.Provider value={data?.players || []}>
         <Scoreboard
           tvMode
+          tvSound={sound}
           key={scoreId}
           gameId={scoreId}
           game={map.get(scoreId)}
@@ -439,6 +442,7 @@ export function Television() {
               断开
             </button>
           )}
+          <SoundButton sound={sound} />
           {updateURL && !connected && (
             <button className="yellow" onClick={() => location.replace(updateURL)}>
               更新页面
