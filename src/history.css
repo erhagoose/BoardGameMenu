@@ -254,3 +254,17 @@
     white-space: nowrap;
   }
 }
+.history-dialog input[hidden] {
+  display: none;
+}
+.history-tools .icon {
+  flex: none;
+  width: 34px;
+  padding: 6px;
+}
+@media (max-width: 370px) {
+  .history-tools > div button {
+    padding: 7px 4px;
+    font-size: 13px;
+  }
+}

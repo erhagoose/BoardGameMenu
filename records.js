@@ -1,3 +1,4 @@
+import { checkRules, validScore } from './scoring.js'
 // Store the day as observed by the scoring device, independent of later time zone changes.
 export function localDay(time = Date.now()) {
   const date = new Date(time)
@@ -50,4 +51,94 @@ export function normalizedRecord(board, gameId) {
     id: board.id || 'legacy-' + board.started + '-' + (gameId || 'general'),
     playedOn: board.playedOn || localDay(board.started),
   }
+}
+
+export function validateMatch(b, fail) {
+  const bad = () => fail('对局日期、玩家或分数无效')
+  if (
+    !b ||
+    typeof b.id !== 'string' ||
+    !/^[\w-]{8,100}$/.test(b.id) ||
+    checkRules(b.rules) ||
+    !validDay(b.playedOn)
+  )
+    bad()
+  const {
+    id,
+    playedOn,
+    names,
+    rounds,
+    started,
+    finishedAt = null,
+    gameId = '',
+    roundDates,
+    title,
+    note = '',
+  } = b
+  const { count, win, limit, initial, end, step } = b.rules
+  const text = (s, max) => typeof s === 'string' && s.length <= max
+  const instant = (n) => Number.isSafeInteger(n) && n > 0 && n < 8640000000000000
+  if (
+    !text(gameId, 64) ||
+    !text(title, 250) ||
+    !title.trim() ||
+    !text(note, 500) ||
+    !instant(started) ||
+    (finishedAt !== null && !instant(finishedAt))
+  )
+    bad()
+  if (
+    !Array.isArray(names) ||
+    names.length !== count ||
+    names.some((n) => !text(n, 24) || !n.trim()) ||
+    new Set(names.map((n) => n.trim())).size !== count
+  )
+    bad()
+  if (
+    !Array.isArray(rounds) ||
+    !rounds.length ||
+    rounds.length > 5000 ||
+    rounds.some((r) => !Array.isArray(r) || r.length !== count || !r.every(validScore))
+  )
+    bad()
+  if (
+    roundDates != null &&
+    (!Array.isArray(roundDates) ||
+      roundDates.length !== rounds.length ||
+      roundDates.some((d) => d !== null && !validDay(d)))
+  )
+    bad()
+  return {
+    id,
+    gameId,
+    title: title.trim(),
+    names: names.map((n) => n.trim()),
+    started,
+    finishedAt,
+    playedOn,
+    note,
+    finished: true,
+    rounds,
+    roundDates: roundDates || null,
+    rules: { count, win, limit, initial, end, step },
+    savedOn: localDay(),
+  }
+}
+
+// Imported copies are local. Never restore device permissions or overwrite an existing match.
+export function importMatches(data, knownIds) {
+  if (!validDay(data?.exportedOn) || !Array.isArray(data.matches) || !data.matches.length)
+    throw Error('请选择由战绩页导出的 JSON 文件。')
+  const seen = new Set(knownIds)
+  const result = []
+  for (const row of data.matches) {
+    const clean = validateMatch(row, (reason) => {
+      throw Error(reason)
+    })
+    if (seen.has(clean.id)) continue
+    seen.add(clean.id)
+    if (validDay(row.savedOn)) clean.savedOn = row.savedOn
+    result.push(clean)
+  }
+  return result
 }

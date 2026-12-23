@@ -5,7 +5,15 @@ import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import express from 'express'
 import { installFamily } from '../family.js'
-import { localDay, validDay, normalizedRecord, finishMatch, saveRound, removeRound } from '../records.js'
+import {
+  importMatches,
+  localDay,
+  validDay,
+  normalizedRecord,
+  finishMatch,
+  saveRound,
+  removeRound,
+} from '../records.js'
 import { defaults } from '../scoring.js'
 
 const before = new Date(2026, 11, 23, 23, 59).getTime(),
@@ -91,4 +99,22 @@ test('device approval, record ownership, optimistic edits, revocation and date c
   assert.equal((await api('b', 'records'))[0].note, '周末')
   await api('admin', url, { version: 2 }, 200, 'DELETE')
   assert.equal((await api('admin', 'records')).length, 0)
+})
+
+test('import validates all rows, skips known matches and drops permissions', () => {
+  const record = finishMatch(saveRound(base, [2, 1], 0, before), after)
+  const exported = {
+    exportedOn: record.playedOn,
+    matches: [{ ...record, editable: true, owner: 'test', version: 42 }, record],
+  }
+  const restored = importMatches(exported, [])
+  assert.equal(restored.length, 1)
+  assert.equal(restored[0].savedOn, record.savedOn)
+  assert.equal(restored[0].editable, undefined)
+  assert.equal(restored[0].owner, undefined)
+  assert.deepEqual(restored[0].roundDates, record.roundDates)
+  assert.deepEqual(importMatches(exported, [record.id]), [])
+  assert.throws(() =>
+    importMatches({ ...exported, matches: [record, { ...record, roundDates: [] }] }, []),
+  )
 })

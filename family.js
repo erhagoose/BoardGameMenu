@@ -1,78 +1,6 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto'
-import { checkRules, validScore, project } from './scoring.js'
-import { validDay, localDay } from './records.js'
-
-function validate(b, fail) {
-  const bad = () => fail('对局日期、玩家或分数无效')
-  if (
-    !b ||
-    !/^[\w-]{8,100}$/.test(b.id) ||
-    typeof b.id !== 'string' ||
-    checkRules(b.rules) ||
-    !validDay(b.playedOn)
-  )
-    bad()
-  const {
-    id,
-    playedOn,
-    names,
-    rounds,
-    started,
-    finishedAt = null,
-    gameId = '',
-    roundDates,
-    title,
-    note = '',
-  } = b
-  const { count, win, limit, initial, end, step } = b.rules
-  const text = (s, max) => typeof s === 'string' && s.length <= max
-  const instant = (n) => Number.isSafeInteger(n) && n > 0 && n < 8640000000000000
-  if (
-    !text(gameId, 64) ||
-    !text(title, 250) ||
-    !title.trim() ||
-    !text(note, 500) ||
-    !instant(started) ||
-    (finishedAt !== null && !instant(finishedAt))
-  )
-    bad()
-  if (
-    !Array.isArray(names) ||
-    names.length !== count ||
-    names.some((n) => !text(n, 24) || !n.trim()) ||
-    new Set(names.map((n) => n.trim())).size !== count
-  )
-    bad()
-  if (
-    !Array.isArray(rounds) ||
-    !rounds.length ||
-    rounds.length > 5000 ||
-    rounds.some((r) => !Array.isArray(r) || r.length !== count || !r.every(validScore))
-  )
-    bad()
-  if (
-    roundDates != null &&
-    (!Array.isArray(roundDates) ||
-      roundDates.length !== rounds.length ||
-      roundDates.some((d) => d !== null && !validDay(d)))
-  )
-    bad()
-  return {
-    id,
-    gameId,
-    title: title.trim(),
-    names: names.map((n) => n.trim()),
-    started,
-    finishedAt,
-    playedOn,
-    note,
-    finished: true,
-    rounds,
-    roundDates: roundDates || null,
-    rules: { count, win, limit, initial, end, step },
-    savedOn: localDay(),
-  }
-}
+import { project } from './scoring.js'
+import { validateMatch } from './records.js'
 
 export function installFamily(app, { db, fail, token, isAdmin, requireAdmin, throttle }) {
   db.exec(`CREATE TABLE IF NOT EXISTS scorers (id TEXT PRIMARY KEY, label TEXT NOT NULL, digest TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
@@ -169,7 +97,7 @@ export function installFamily(app, { db, fail, token, isAdmin, requireAdmin, thr
     const user = actor(req)
     throttle(req, 'save-' + user.id, 40)
     const { record, version } = req.body
-    const body = validate(record, fail)
+    const body = validateMatch(record, fail)
     const row = lookup(body.id)
     const serialized = JSON.stringify(body)
     if (Buffer.byteLength(serialized) > 256000) fail('对局过大，已保留本机记录', 413)

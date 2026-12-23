@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
   ChevronRight,
@@ -9,15 +9,16 @@ import {
   RefreshCw,
   CalendarDays,
   Download,
+  Upload,
 } from 'lucide-react'
 import { Dialog, message, request } from './common'
 import { Leaderboard, RoundTable } from './scoreview'
 import { project, standings, validScore } from '../scoring'
-import { localDay, normalizedRecord, validDay } from '../records'
+import { localDay, normalizedRecord, validDay, importMatches } from '../records'
 import { PairScoreDevice, useAccess } from './family'
 
 const prefix = 'shelf.score.v1.'
-function localList() {
+function localList(known) {
   const result = []
   for (const key of Object.keys(localStorage)) {
     if (!key.startsWith(prefix)) continue
@@ -28,10 +29,12 @@ function localList() {
       continue
     }
     if (!book) continue
+    if (book.active?.id) known?.add(book.active.id)
     const gameId = key === prefix + 'general' ? '' : key.slice(prefix.length)
     for (const b of [book.active, ...(book.archive || [])]) {
       if (!b?.finished) continue
       const { values, round } = project(b)
+      known?.add(normalizedRecord(b, gameId).id)
       result.push({ ...normalizedRecord(b, gameId), values, round, editable: true, storage: key })
     }
   }
@@ -249,10 +252,43 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
       updated('已保存到家庭战绩')
       switchTo(true)
     })
+  const file = useRef()
+  const restore = (source) =>
+    run(async () => {
+      if (source.size > 32 * 1024 * 1024) throw Error('文件过大，请分批导出后再导入。')
+      let data
+      try {
+        data = JSON.parse(await source.text())
+      } catch {
+        throw Error('无法读取战绩文件。')
+      }
+      const known = new Set()
+      localList(known)
+      const fresh = importMatches(data, known)
+      const key = prefix + 'imported'
+      const book = JSON.parse(localStorage.getItem(key)) || { archive: [] }
+      if (fresh.length) {
+        book.archive.push(...fresh)
+        try {
+          localStorage.setItem(key, JSON.stringify(book))
+        } catch {
+          throw Error('浏览器存储空间不足，导入未生效。')
+        }
+      }
+      reset()
+      updated(
+        '已导入本机 ' + fresh.length + ' 场，跳过重复 ' + (data.matches.length - fresh.length) + ' 场。',
+      )
+    })
   const download = () =>
     run(async () => {
       const list = []
-      for (const match of matches) list.push(family ? await request('records/' + match.id) : match)
+      for (const match of matches) {
+        const { storage, editable, version, values, round, ...record } = family
+          ? await request('records/' + match.id)
+          : match
+        list.push(record)
+      }
       const url = URL.createObjectURL(
         new Blob([JSON.stringify({ exportedOn: localDay(), matches: list }, null, 2)], {
           type: 'application/json',
@@ -362,6 +398,30 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                 </>
               )}
             </div>
+            {!family && (
+              <>
+                <input
+                  type="file"
+                  hidden
+                  ref={file}
+                  accept=".json,application/json"
+                  onChange={(e) => {
+                    const source = e.target.files[0]
+                    e.target.value = ''
+                    if (source) restore(source)
+                  }}
+                />
+                <button
+                  className="icon"
+                  title="导入到本机，跳过重复战绩"
+                  aria-label="导入到本机"
+                  disabled={busy}
+                  onClick={() => file.current.click()}
+                >
+                  <Upload />
+                </button>
+              </>
+            )}
             <button
               className="icon"
               title="刷新战绩"
