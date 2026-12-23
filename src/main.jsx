@@ -1,4 +1,4 @@
-import { Profiles, SponsorFilter } from './profiles'
+import { Avatar, lookup, Profiles, SponsorFilter } from './profiles'
 import { PlayerAdmin } from './player-admin'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -210,7 +210,14 @@ function Details({
             <small>喜爱度满分 5 分。</small>
             {g.ratings.map((r) => (
               <div className="review" key={r.name}>
-                <span>{r.name}</span>
+                <Avatar
+                  player={
+                    (!demo && r.playerId !== null && lookup(data.players || [], r.name, r.playerId)) || {
+                      name: r.name,
+                    }
+                  }
+                />
+                <span className="review-name">{r.name}</span>
                 <Star size={15} fill="currentColor" /> {r.like.toFixed(1)}
               </div>
             ))}

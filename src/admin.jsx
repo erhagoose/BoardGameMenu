@@ -1,4 +1,4 @@
-import { PlayerChoices } from './profiles'
+import { PlayerSelect } from './player-select'
 import { Devices } from './family'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -19,17 +19,7 @@ import {
   EyeOff,
   Eye,
 } from 'lucide-react'
-import {
-  request,
-  message,
-  Dialog,
-  SearchBar,
-  Submit,
-  Cover,
-  QR,
-  address,
-  SponsorOptions,
-} from './common'
+import { request, message, Dialog, SearchBar, Submit, Cover, QR, address } from './common'
 import { GameRules, numericRules } from './rules'
 import { Batch } from './batch'
 import { types, players } from '../shared'
@@ -382,6 +372,16 @@ export function Editor({ game, close, done, back }) {
   const { warning, run, busy, setError } = useAction(),
     picker = useRef()
   const patch = (values) => set((old) => ({ ...old, ...values }))
+  const lastScore = useRef(null)
+  const adding = useRef(false)
+  useEffect(() => {
+    if (!adding.current) return
+    adding.current = false
+    const field = lastScore.current
+    field.focus({ preventScroll: true })
+    field.select()
+    field.scrollIntoView({ block: 'center' })
+  }, [g.ratings.length])
   const rate = (i, v) => patch({ ratings: g.ratings.map((r, j) => (i === j ? { ...r, ...v } : r)) })
   const number = (key, label, max) => (
     <label>
@@ -504,20 +504,11 @@ export function Editor({ game, close, done, back }) {
             )}
           </div>
         </div>
-        <label>
-          赞助人
-          <input
-            maxLength={24}
-            list="sponsors"
-            placeholder="选填，可选已有玩家，输入新昵称会创建档案"
-            value={g.sponsor || ''}
-            onChange={(e) => patch({ sponsor: e.target.value })}
-          />
-        </label>
-        <SponsorOptions />
-        <PlayerChoices
-          selected={g.sponsor}
-          choose={(name) => patch({ sponsor: g.sponsor === name ? '' : name })}
+        <PlayerSelect
+          sponsor
+          name={g.sponsor}
+          id={g.sponsorId}
+          onPick={(p) => patch({ sponsor: p.name, sponsorId: p.id })}
         />
         <label>
           玩法简介或备注
@@ -532,34 +523,33 @@ export function Editor({ game, close, done, back }) {
         <GameRules game={g} update={(scoring) => patch({ scoring })} />
         <div className="rateHeader">
           <b>大家的评分</b>
-          <button
-            type="button"
-            onClick={() => patch({ ratings: [...g.ratings, { name: '', like: 5 }] })}
+          <PlayerSelect
+            ratings={g.ratings}
+            onPick={(p) => {
+              adding.current = true
+              patch({ ratings: [...g.ratings, { name: p.name, playerId: p.id ?? null, like: 5 }] })
+            }}
           >
             <UserRoundPlus />
             添加评分
-          </button>
+          </PlayerSelect>
         </div>
         <small>按人记录喜爱度（1–5 分），未评分时无需添加。</small>
         {g.ratings.map((r, i) => (
           <div className="rateRow" key={i}>
-            <label>
-              姓名
-              <input
-                required
-                maxLength={24}
-                value={r.name}
-                placeholder="昵称"
-                list="sponsors"
-                onChange={(e) => rate(i, { name: e.target.value })}
-              />
-            </label>
+            <PlayerSelect
+              name={r.name}
+              id={r.playerId}
+              ratings={g.ratings.filter((_, j) => j !== i)}
+              onPick={(p) => rate(i, { name: p.name, playerId: p.id ?? null })}
+            />
             <label>
               喜爱度
               <input
                 required
                 min={1}
                 max={5}
+                ref={i === g.ratings.length - 1 ? lastScore : null}
                 step=".1"
                 type="number"
                 value={r.like}

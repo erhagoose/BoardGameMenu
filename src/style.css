@@ -1095,7 +1095,7 @@ hr {
   margin-top: 10px;
   font-variant-numeric: tabular-nums;
 }
-.review span {
+.review .review-name {
   flex: 1;
   overflow-wrap: anywhere;
 }
@@ -2064,12 +2064,6 @@ body:has(.remote) footer {
   font-size: 14px;
   font-weight: 600;
 }
-.batchRows .batch-sponsor {
-  margin-top: 8px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.batchRows input,
 .batchRows select {
   width: 100%;
   border-radius: 9px;

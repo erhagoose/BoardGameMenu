@@ -186,3 +186,158 @@
     height: 21px;
   }
 }
+.person-field {
+  min-width: 0;
+  margin-bottom: 15px;
+  color: #364e45;
+  font-size: 14px;
+  font-weight: 550;
+}
+.person-field > button {
+  justify-content: flex-start;
+  background: #fff;
+  border: 1px solid #dce0db;
+  padding: 6px 11px;
+  border-radius: 9px;
+  width: 100%;
+  height: 43px;
+  margin-top: 6px;
+  gap: 9px;
+}
+.person-field > button:hover {
+  background: #f5f9f4;
+  border-color: var(--green);
+}
+.person-field > button svg.lucide {
+  width: 17px;
+  color: var(--muted);
+  flex: none;
+}
+.person-field > button b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+  font-weight: 450;
+}
+.person-field > button .portrait {
+  width: 29px;
+  height: 29px;
+}
+.rateRow .person-field {
+  margin: 0;
+}
+.batchRows .person-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64%;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.batchRows .person-field button {
+  margin: 0;
+  color: var(--dark);
+}
+.player-picker {
+  width: min(510px, 94vw);
+}
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  max-height: 48vh;
+  overflow: auto;
+  padding: 4px;
+  margin: 0 -4px;
+}
+.picker-grid button {
+  flex-direction: column;
+  position: relative;
+  border-radius: 14px;
+  padding: 9px 4px;
+  gap: 6px;
+  border: 1px solid transparent;
+  font-size: 14px;
+}
+.picker-grid button:hover:not(:disabled) {
+  background: #f0f6ee;
+}
+.picker-grid button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.picker-grid button:disabled .portrait {
+  opacity: 0.45;
+}
+.picker-grid button[aria-pressed='true'] {
+  color: var(--green);
+  border-color: var(--green);
+  background: #eaf5ee;
+}
+.picker-grid button svg.lucide {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  color: white;
+  padding: 2px;
+  background: var(--green);
+  border-radius: 50%;
+}
+.picker-grid button .portrait {
+  width: 50px;
+  height: 50px;
+  font-size: 20px;
+}
+.picker-grid button b {
+  max-width: 100%;
+  font-weight: 550;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.picker-grid button small {
+  font-size: 11px;
+  line-height: 1;
+}
+.picker-manual {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.picker-grid + .picker-manual {
+  margin-top: 15px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.player-picker .picker-manual label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.player-picker .clear-sponsor {
+  margin: 18px auto 0;
+  color: var(--green);
+  font-size: 14px;
+}
+@media (max-width: 500px) {
+  .picker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .person-field > button {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .rateRow .person-field {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

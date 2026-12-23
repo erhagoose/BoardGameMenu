@@ -93,7 +93,7 @@ export function PlayerAdmin({ games, close, refresh }) {
         <form onSubmit={submit}>
           {removing ? (
             <>
-              <p>删除「{editing.name}」及其头像？以往的对局昵称和得分会保留。</p>
+              <p>删除「{editing.name}」及其头像？已有评分和战绩会保留昵称和分数。</p>
               <div className="actions">
                 <button type="button" className="outline" onClick={() => remove(false)}>
                   取消

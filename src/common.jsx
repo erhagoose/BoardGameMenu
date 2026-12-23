@@ -76,6 +76,7 @@ export function Dialog({ children, title, onClose, wide = false, kind = '' }) {
       ref={ref}
       className={(wide ? 'wide ' : '') + kind}
       onCancel={(e) => {
+        e.stopPropagation()
         e.preventDefault()
         onClose()
       }}
@@ -155,16 +156,6 @@ export function Cover({ game, children }) {
 }
 export function Tag({ game }) {
   return <span className={'tag t' + types.indexOf(game.type)}>{game.type}</span>
-}
-export function SponsorOptions() {
-  const names = useProfiles().map((p) => p.name)
-  return (
-    <datalist id="sponsors">
-      {names.map((name) => (
-        <option key={name} value={name} />
-      ))}
-    </datalist>
-  )
 }
 export function Rating({ game, expanded = false }) {
   const { like } = stats(game)
