@@ -199,13 +199,11 @@ function Details({
         </h4>
         {g.ratings.length ? (
           <>
-            <small>喜爱度满分 5 分，重开率是大家愿意再玩一局的平均意愿。</small>
+            <small>喜爱度满分 5 分。</small>
             {g.ratings.map((r) => (
               <div className="review" key={r.name}>
                 <span>{r.name}</span>
-                <Star size={15} fill="currentColor" /> {r.like.toFixed(1)}{' '}
-                <meter value={r.replay} max="100" />
-                {r.replay}%
+                <Star size={15} fill="currentColor" /> {r.like.toFixed(1)}
               </div>
             ))}
           </>
@@ -456,7 +454,7 @@ function App() {
           <div className="right">
             <SearchBar
               inputRef={input}
-              placeholder="搜索桌游"
+              placeholder="搜桌游或赞助人"
               value={filters.q}
               onChange={(q) => patch({ q })}
             />
@@ -559,7 +557,6 @@ function App() {
                   >
                     <option value="default">默认排序</option>
                     <option value="like">喜爱度优先</option>
-                    <option value="replay">重开率优先</option>
                     <option value="time">时长从短到长</option>
                     <option value="name">名称排序</option>
                   </select>
@@ -663,7 +660,7 @@ function App() {
             </a>{' '}
             共享。
           </p>
-          <p>默认时长按参考区间中点估算，可编辑。喜爱度和重开率均取所有评分人的平均值。</p>
+          <p>默认时长按参考区间中点估算，可编辑。喜爱度取所有评分人的平均值。</p>
           <p>
             封面版权归各自权利人，示例图来自{' '}
             <a
@@ -692,6 +689,7 @@ function App() {
       {modal?.kind === 'editor' && (
         <Editor
           game={modal.game}
+          games={games}
           close={close}
           back={modal.q !== undefined ? () => show({ kind: 'lookup', q: modal.q }) : null}
           done={async (text) => {

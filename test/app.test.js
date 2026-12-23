@@ -44,9 +44,12 @@ test('joint filters, score averages and open ranges', () => {
     selectGames(examples, { ...f, onlyFav: true }, [examples[0].id]),
     examples.slice(0, 1),
   )
-  assert.deepEqual(stats(examples[0]), { like: '4.8', replay: 95 })
-  assert.deepEqual(stats({ ratings: [] }), { like: null, replay: null })
-  assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0', replay: 0 })
+  const sponsored = { ...examples[0], sponsor: '小夏' }
+  assert.deepEqual(selectGames([sponsored, examples[1]], { ...f, q: '小夏' }, []), [sponsored])
+  assert.deepEqual(stats({ ratings: [{ like: 5 }, { like: 3, replay: 95 }] }), { like: '4.0' })
+  assert.deepEqual(stats(examples[0]), { like: '4.8' })
+  assert.deepEqual(stats({ ratings: [] }), { like: null })
+  assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0' })
 })
 test('isolated LAN service', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'shelf-test-'))
@@ -121,7 +124,10 @@ test('isolated LAN service', async (t) => {
     await api('games', { ...game, ratings: [{ name: 'a', like: 5, replay: 120 }] }, 400)
     await api('games', { ...game, cover: 'http://example.invalid/' }, 400)
     await api('games', { ...game, scoring: { ...scoring, step: 0 } }, 400)
+    await api('games', { ...game, sponsor: '长'.repeat(25) }, 400)
+    await api('games', { ...game, sponsor: 123 }, 400)
     const saved = await api('games', game, 201)
+    assert.equal(saved.sponsor, '')
     assert.equal(saved.addedOn, localDay())
     assert.equal(saved.savedOn, saved.addedOn)
     id = saved.id
@@ -135,17 +141,25 @@ test('isolated LAN service', async (t) => {
         ...game,
         minutes: 85,
         scoring,
-        ratings: [{ name: '家人', like: 4, replay: 90 }],
+        sponsor: '  小夏  ',
+        ratings: [
+          { name: '家人', like: 4, replay: 90 },
+          { name: '小夏', like: 5 },
+        ],
         cover: 'data:image/webp;base64,' + readFileSync('public/covers/13.webp').toString('base64'),
       },
       200,
       'PUT',
     )
+    assert.equal(edited.sponsor, '小夏')
+    assert.equal(edited.ratings[0].replay, 90)
+    assert.ok(!Object.hasOwn(edited.ratings[1], 'replay'))
     assert.equal(edited.addedOn, saved.addedOn)
     assert.equal(edited.savedOn, localDay())
     assert.ok(edited.cover.startsWith('/media/'))
     assert.equal((await fetch(root + edited.cover)).status, 200)
     backup = await api('backup')
+    assert.equal(backup.games[0].sponsor, '小夏')
     assert.ok(backup.games[0].cover.startsWith('data:image/webp;base64,'))
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
@@ -184,7 +198,13 @@ test('isolated LAN service', async (t) => {
     await api('restore', backup)
     assert.equal((await api('library')).games[0].addedOn, '2024-02-29')
     assert.equal((await api('library')).games[0].id, id)
-    assert.deepEqual((await api('library')).games[0].scoring, scoring)
+    const restored = (await api('library')).games[0]
+    assert.deepEqual(restored.scoring, scoring)
+    assert.equal(restored.sponsor, '小夏')
+    assert.deepEqual(restored.ratings, backup.games[0].ratings)
+    const cleared = await api('games/' + id, { ...restored, sponsor: '  ' }, 200, 'PUT')
+    assert.equal(cleared.sponsor, '')
+    assert.deepEqual(cleared.ratings, restored.ratings)
     const [persisted] = await api('records')
     assert.equal(persisted.id, match.id)
     assert.deepEqual(persisted.values, [6, 4, 7])

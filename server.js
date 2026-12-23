@@ -200,13 +200,15 @@ async function validate(b, id) {
     max: num(b.max, 1, 999),
     minutes: num(b.minutes, 1, 10080),
     notes: str(b.notes || '', 3000),
+    sponsor: str(b.sponsor ?? '', 24),
     type: b.type,
     ratings: b.ratings.map((r) => {
       if (typeof r?.like !== 'number' || !(r.like >= 1 && r.like <= 5)) fail('喜爱度应为 1 到 5 分')
       return {
         name: str(r.name, 24, true),
         like: Math.round(r.like * 10) / 10,
-        replay: num(r.replay, 0, 100),
+        // Retain replay values from older ratings and backups without inventing new ones.
+        ...(r.replay === undefined ? {} : { replay: num(r.replay, 0, 100) }),
       }
     }),
   }

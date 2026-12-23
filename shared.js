@@ -1,8 +1,7 @@
 export const types = ['策略', '家庭', '聚会', '卡牌', '推理', '合作', '抽象', '冒险', '其他']
 export function stats(game) {
-  const n = game.ratings.length
-  const avg = (key) => game.ratings.reduce((s, r) => s + r[key], 0) / n
-  return { like: n ? avg('like').toFixed(1) : null, replay: n ? Math.round(avg('replay')) : null }
+  const total = game.ratings.reduce((sum, r) => sum + r.like, 0)
+  return { like: game.ratings.length ? (total / game.ratings.length).toFixed(1) : null }
 }
 export function players(game) {
   return game.min === game.max ? game.min + ' 人' : game.min + '–' + game.max + ' 人'
@@ -19,13 +18,14 @@ export function selectGames(all, filters, favorites) {
   let result = all.filter(
     (g) =>
       (!onlyFav || favorites.includes(g.id)) &&
-      (!query || clean([g.name, g.en, g.alias].join(' ')).includes(query)) &&
+      (!query ||
+        clean([g.name, g.en, g.alias].join(' ')).includes(query) ||
+        clean(g.sponsor || '').includes(query)) &&
       (!n || (g.min <= n && g.max >= n)) &&
       (!genres.length || genres.includes(g.type)) &&
       (!limits.length || limits.includes(Math.min(3, Math.floor((g.minutes - 1) / 30)))),
   )
-  if (order === 'like' || order === 'replay')
-    result.sort((a, b) => (stats(b)[order] ?? -1) - (stats(a)[order] ?? -1))
+  if (order === 'like') result.sort((a, b) => (stats(b)[order] ?? -1) - (stats(a)[order] ?? -1))
   if (order === 'time') result.sort((a, b) => a.minutes - b.minutes)
   if (order === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
   return result

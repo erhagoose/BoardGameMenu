@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Dialog, request, message } from './common'
+import { Dialog, request, message, SponsorOptions } from './common'
 import { clean, players } from '../shared'
 import { ArrowLeft, Search } from 'lucide-react'
 
@@ -61,7 +61,7 @@ export function Batch({ data, back, close, finish }) {
     for (const [i, row] of selected.entries()) {
       setProgress('正在入库 ' + (i + 1) + ' / ' + selected.length)
       try {
-        const g = await request('games', row.game)
+        const g = await request('games', { ...row.game, sponsor: row.sponsor })
         if (!g.cover) noCover++
         update(row, { saved: true, error: '' })
         setSaved(++total)
@@ -100,6 +100,7 @@ export function Batch({ data, back, close, finish }) {
           <p>
             已自动选中唯一精确匹配。请核对版本，也可以从下拉列表改选或跳过。缺少人数或时长的游戏请单独添加。
           </p>
+          <SponsorOptions games={data.games} />
           <div className="batchRows">
             {rows.map((row) => (
               <div key={row.q}>
@@ -135,6 +136,20 @@ export function Batch({ data, back, close, finish }) {
                     {row.saved ? '✓ 已入库 · ' : ''}
                     {row.game.type} · {players(row.game)} · {row.game.minutes} 分钟 · #{row.game.bgg}
                   </small>
+                )}
+                {row.game && !row.saved && (
+                  <label className="batch-sponsor">
+                    赞助人
+                    <input
+                      aria-label={row.q + ' 赞助人'}
+                      list="sponsors"
+                      placeholder="选填"
+                      maxLength={24}
+                      disabled={busy}
+                      value={row.sponsor || ''}
+                      onChange={(e) => update(row, { sponsor: e.target.value })}
+                    />
+                  </label>
                 )}
                 {row.error && <small className="red">{row.error}</small>}
               </div>

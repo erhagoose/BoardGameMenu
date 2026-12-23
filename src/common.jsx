@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { X, Heart, Users, Clock, Star, Search, LibraryBig, Repeat2, LoaderCircle } from 'lucide-react'
+import { X, Heart, Users, Clock, Star, Search, LibraryBig, Gift, LoaderCircle } from 'lucide-react'
 import { players, stats, types } from '../shared'
 import QRCode from 'qrcode'
 export async function request(path, body, method = body ? 'POST' : 'GET') {
@@ -155,8 +155,18 @@ export function Cover({ game, children }) {
 export function Tag({ game }) {
   return <span className={'tag t' + types.indexOf(game.type)}>{game.type}</span>
 }
+export function SponsorOptions({ games }) {
+  const names = [...new Set(games.map((g) => g.sponsor).filter(Boolean))]
+  return (
+    <datalist id="sponsors">
+      {names.map((name) => (
+        <option key={name} value={name} />
+      ))}
+    </datalist>
+  )
+}
 export function Rating({ game, expanded = false }) {
-  const { like, replay } = stats(game)
+  const { like } = stats(game)
   return (
     <div className="scores">
       <span title="喜爱度 · 满分 5 分">
@@ -164,12 +174,12 @@ export function Rating({ game, expanded = false }) {
         {like || '—'}
         {expanded && <small>喜爱度</small>}
       </span>
-      <i />
-      <span title="愿意再玩一局的平均意愿">
-        <Repeat2 size={17} />
-        {replay === null ? '—' : replay + '%'}
-        <small>重开率</small>
-      </span>
+      {game.sponsor && (
+        <span className="sponsor-tag" title={'赞助人 · ' + game.sponsor}>
+          <Gift aria-hidden="true" />
+          <b>{expanded ? '赞助人 · ' + game.sponsor : game.sponsor + ' 赞助'}</b>
+        </span>
+      )}
     </div>
   )
 }

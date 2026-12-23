@@ -775,17 +775,35 @@ section {
   width: 17px;
   height: 17px;
 }
-.scores span:last-child svg {
-  color: #298962;
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.3;
+.scores .sponsor-tag {
+  max-width: 100%;
+  min-width: 0;
+  background: #f9ebf0;
+  color: #934066;
+  font-size: 0.88em;
+  padding: 0.2em 0.62em;
+  border-radius: 1em;
+  gap: 0.35em;
 }
-.scores i {
-  display: block;
-  width: 1px;
-  height: 13px;
-  background: #e2e3df;
+.scores .sponsor-tag svg.lucide {
+  flex: none;
+  color: inherit;
+  width: 1.15em;
+  height: 1.15em;
+}
+.sponsor-tag b {
+  font-weight: 550;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card .scores {
+  flex-wrap: nowrap;
+  min-height: 1.7em;
+}
+.card .sponsor-tag b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .scores small {
   font-size: 12px;
@@ -833,7 +851,8 @@ section {
   min-width: 190px;
 }
 .list .scores {
-  min-width: 175px;
+  width: 185px;
+  min-width: 0;
 }
 .empty,
 .loading {
@@ -1084,13 +1103,6 @@ hr {
   color: #f1ac22;
   width: 16px;
 }
-meter {
-  width: 25%;
-  margin: 0 5px 0 20px;
-}
-meter::-webkit-meter-optimum-value {
-  background: #519a79;
-}
 .lookup {
   width: min(520px, 94vw);
 }
@@ -1174,7 +1186,7 @@ meter::-webkit-meter-optimum-value {
   grid-template-columns: repeat(3, 1fr);
 }
 .rateRow {
-  grid-template-columns: 1.5fr 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
   align-items: end;
   margin-top: 12px;
 }
@@ -1474,7 +1486,7 @@ body:has(.remote) footer {
     gap: 12px;
   }
   .list .scores {
-    min-width: 150px;
+    width: 160px;
   }
   .list .meta {
     min-width: 155px;
@@ -1505,6 +1517,10 @@ body:has(.remote) footer {
   }
   .list .titleline {
     grid-column: 1/-1;
+  }
+  .list .scores {
+    width: auto;
+    max-width: 185px;
   }
   .list .scores,
   .list .meta {
@@ -1845,8 +1861,7 @@ body:has(.remote) footer {
     gap: 4px;
   }
   .meta svg.lucide,
-  .scores svg.lucide,
-  .scores span:last-child svg {
+  .scores svg.lucide {
     width: 14px;
     height: 14px;
   }
@@ -2049,6 +2064,12 @@ body:has(.remote) footer {
   font-size: 14px;
   font-weight: 600;
 }
+.batchRows .batch-sponsor {
+  margin-top: 8px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.batchRows input,
 .batchRows select {
   width: 100%;
   border-radius: 9px;

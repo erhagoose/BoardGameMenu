@@ -17,7 +17,17 @@ import {
   EyeOff,
   Eye,
 } from 'lucide-react'
-import { request, message, Dialog, SearchBar, Submit, Cover, QR, address } from './common'
+import {
+  request,
+  message,
+  Dialog,
+  SearchBar,
+  Submit,
+  Cover,
+  QR,
+  address,
+  SponsorOptions,
+} from './common'
 import { GameRules, numericRules } from './rules'
 import { Batch } from './batch'
 import { types, players } from '../shared'
@@ -350,7 +360,7 @@ export function Lookup({ data, close, edit, finish, query = '' }) {
   )
 }
 
-export function Editor({ game, close, done, back }) {
+export function Editor({ game, games, close, done, back }) {
   const [g, set] = useState(() => ({
     ...game,
     min: game.min || '',
@@ -397,7 +407,7 @@ export function Editor({ game, close, done, back }) {
               max: +g.max,
               minutes: +g.minutes,
               scoring: g.scoring ? numericRules(g.scoring) : null,
-              ratings: g.ratings.map((r) => ({ ...r, like: +r.like, replay: +r.replay })),
+              ratings: g.ratings.map((r) => ({ ...r, like: +r.like })),
             }
             const saved = await request(g.id ? 'games/' + g.id : 'games', body, g.id ? 'PUT' : 'POST')
             await done(
@@ -483,6 +493,17 @@ export function Editor({ game, close, done, back }) {
           </div>
         </div>
         <label>
+          赞助人
+          <input
+            maxLength={24}
+            list="sponsors"
+            placeholder="选填，填写昵称后会在桌游卡片上显示"
+            value={g.sponsor || ''}
+            onChange={(e) => patch({ sponsor: e.target.value })}
+          />
+        </label>
+        <SponsorOptions games={games} />
+        <label>
           玩法简介或备注
           <textarea
             rows={2}
@@ -497,13 +518,13 @@ export function Editor({ game, close, done, back }) {
           <b>大家的评分</b>
           <button
             type="button"
-            onClick={() => patch({ ratings: [...g.ratings, { name: '', like: 5, replay: 100 }] })}
+            onClick={() => patch({ ratings: [...g.ratings, { name: '', like: 5 }] })}
           >
             <UserRoundPlus />
             添加评分
           </button>
         </div>
-        <small>按人记录喜爱度（1–5 分）和重开意愿（0–100%），留空表示尚未评价。</small>
+        <small>按人记录喜爱度（1–5 分），未评分时无需添加。</small>
         {g.ratings.map((r, i) => (
           <div className="rateRow" key={i}>
             <label>
@@ -526,17 +547,6 @@ export function Editor({ game, close, done, back }) {
                 type="number"
                 value={r.like}
                 onChange={(e) => rate(i, { like: e.target.value })}
-              />
-            </label>
-            <label>
-              重开率 %
-              <input
-                required
-                type="number"
-                min="0"
-                max="100"
-                value={r.replay}
-                onChange={(e) => rate(i, { replay: e.target.value })}
               />
             </label>
             <button
