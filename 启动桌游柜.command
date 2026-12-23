@@ -27,7 +27,7 @@ if ! shelf_running; then
     exit 1
   fi
 fi
-echo "桌游柜已运行。关闭此窗口不会停止服务。"
+echo "半日闲已运行。关闭此窗口不会停止服务。"
 echo "本机访问 $url"
 if lan=$(ipconfig getifaddr en0 2>/dev/null); then echo "电视访问 http://$lan:3721/tv"; fi
 if [[ "${1:-}" != --no-open ]]; then open "$url"; fi

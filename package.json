@@ -1,7 +1,7 @@
 {
   "name": "boardgamemenu",
-  "version": "1.7.0",
-  "description": "桌游柜 · 家庭局域网桌游菜单",
+  "version": "1.7.1",
+  "description": "半日闲 · 家庭局域网桌游菜单",
   "scripts": {
     "test": "node --test test/*.test.js",
     "start": "node server.js",

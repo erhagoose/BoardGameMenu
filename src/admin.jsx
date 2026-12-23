@@ -129,7 +129,7 @@ export function Account({ data, close, done, add, players }) {
       </Dialog>
     )
   return (
-    <Dialog title="管理桌游柜" onClose={close}>
+    <Dialog title="管理半日闲" onClose={close}>
       {restore ? (
         <>
           <h3>用备份替换当前藏库？</h3>
@@ -152,7 +152,7 @@ export function Account({ data, close, done, add, players }) {
               onClick={() =>
                 run(async () => {
                   await request('restore', restore)
-                  await done('已恢复桌游柜')
+                  await done('已恢复桌游库')
                 })
               }
             >
@@ -188,7 +188,7 @@ export function Account({ data, close, done, add, players }) {
                 }
               >
                 <LibraryBig />
-                {demo ? '隐藏示例，使用空白桌游柜' : '查看示例库'}
+                {demo ? '隐藏示例，使用空白桌游库' : '查看示例库'}
               </button>
             )}
             {((!demo && data.games.length > 0) || data.players?.length > 0) && (
@@ -220,7 +220,7 @@ export function Account({ data, close, done, add, players }) {
                       !Array.isArray(d.games) ||
                       (!d.games.length && !d.players?.length)
                     )
-                      throw Error('请选择有效的桌游柜 JSON 备份')
+                      throw Error('请选择有效的半日闲 JSON 备份')
                     setRestore(d)
                   })
               }}
@@ -427,7 +427,7 @@ export function Editor({ game, close, done, back }) {
                 ? '资料已保存，封面下载失败，可稍后编辑补充'
                 : g.id
                   ? '修改已保存'
-                  : '已加入桌游柜',
+                  : '已加入桌游库',
             )
           })
         }}

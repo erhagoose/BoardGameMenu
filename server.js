@@ -475,7 +475,7 @@ app.use((err, req, res, next) => {
   })
 })
 app.listen(port, process.env.HOST || '0.0.0.0', () => {
-  console.log('桌游柜已开启。本机 http://localhost:' + port)
+  console.log('半日闲已开启。本机 http://localhost:' + port)
   for (const url of addresses()) console.log('局域网 ' + url + '   电视 ' + url + '/tv')
   if (!get('pass')) console.log('首次使用，请在本机打开 localhost，点击右上角管理员，设置家庭密码。')
 })

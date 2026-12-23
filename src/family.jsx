@@ -72,7 +72,7 @@ export function PairScoreDevice() {
         <>
           <div className="pair-number">{pending.code}</div>
           <p>
-            请管理员在「管理桌游柜 → 计分设备」输入此码。
+            请管理员在「管理半日闲 → 计分设备」输入此码。
             <br />
             {pending.label} · 剩余 {Math.ceil((pending.until - now) / 1000)} 秒，批准后自动进入。
           </p>

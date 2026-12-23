@@ -170,7 +170,7 @@ function Details({
   const [busy, setBusy] = useState(false)
   const demo = !!data.demo
   return (
-    <Dialog wide title={random ? '今晚就玩这款' : '桌游详情'} onClose={close}>
+    <Dialog wide title={random ? '今天就玩这款' : '桌游详情'} onClose={close}>
       <div className="detail">
         <Cover game={g} />
         <div>
@@ -229,7 +229,7 @@ function Details({
       {error && <p className="error">{error}</p>}
       {confirm ? (
         <div className="actions">
-          <strong>确定从桌游柜删除？</strong>
+          <strong>确定从桌游库删除？</strong>
           <button className="outline" onClick={() => setConfirm(false)}>
             取消
           </button>
@@ -275,7 +275,7 @@ function Details({
               {demo ? (
                 <>
                   <Plus />
-                  加入我的桌游柜
+                  加入我的桌游库
                 </>
               ) : (
                 <>
@@ -453,7 +453,7 @@ function App() {
             </button>
           </>
         ) : (
-          '正在打开桌游柜…'
+          '正在打开半日闲…'
         )}
       </div>
     )
@@ -529,13 +529,13 @@ function App() {
             </button>
             <button
               className="account"
-              aria-label={admin ? '管理桌游柜' : '管理员登录'}
+              aria-label={admin ? '管理半日闲' : '管理员登录'}
               onClick={() => open('account')}
             >
               <span className="avatar">
                 <UserRound />
               </span>
-              <span>{admin ? '管理桌游柜' : '管理员登录'}</span>
+              <span>{admin ? '管理半日闲' : '管理员登录'}</span>
               {admin && <ChevronDown />}
             </button>
           </div>
@@ -545,7 +545,7 @@ function App() {
         <div className="hero">
           <div>
             <h1>
-              {onlyFav ? '我的收藏' : '今晚玩什么？'}
+              {onlyFav ? '我的收藏' : '今天玩什么？'}
               <svg width="35" height="36" aria-hidden="true" viewBox="0 0 35 36">
                 <path
                   d="M3 15 8 3M12 21 26 10M17 29l13-1"
@@ -653,7 +653,7 @@ function App() {
             ) : (
               <div className="empty">
                 {onlyFav && !filtered ? <Heart /> : <LibraryBig />}
-                <h3>{filtered ? '没有符合条件的桌游' : onlyFav ? '还没有收藏' : '桌游柜还是空的'}</h3>
+                <h3>{filtered ? '没有符合条件的桌游' : onlyFav ? '还没有收藏' : '桌游库还是空的'}</h3>
                 {filtered ? (
                   <button className="outline" onClick={reset}>
                     清空筛选条件
@@ -672,7 +672,7 @@ function App() {
           </div>
         </div>
         <footer>
-          桌游柜 · {games.length} 款{demo ? '示例' : ''}桌游{' '}
+          半日闲 · {games.length} 款{demo ? '示例' : ''}桌游{' '}
           <button onClick={() => open('about')}>数据来源与说明</button>
         </footer>
       </main>
@@ -781,7 +781,7 @@ function App() {
           reroll={() => choose(detail.id)}
           remove={async () => {
             await request('games/' + detail.id, {}, 'DELETE')
-            await done('已从桌游柜删除')
+            await done('已从桌游库删除')
           }}
           close={close}
         />

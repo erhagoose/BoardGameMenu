@@ -226,7 +226,7 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
         </label>
         <RuleFields rules={rules} onChange={setCustom} />
         {rec?.tip && !custom && !game?.scoring && <div className="score-tip">{rec.tip}</div>}
-        {game?.scoring && !custom && <small>已载入桌游柜为这款游戏保存的默认设置。</small>}
+        {game?.scoring && !custom && <small>已载入这款游戏的默认计分设置。</small>}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -368,7 +368,7 @@ export function Scoreboard({
   )
   useEffect(() => {
     const old = document.title
-    document.title = (game ? game.name + ' · ' : '') + '计分板'
+    document.title = (game ? game.name + ' · ' : '') + '半日闲 · 计分板'
     return () => {
       document.title = old
     }

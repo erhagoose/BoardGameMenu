@@ -34,7 +34,7 @@ export function Logo() {
   return (
     <div className="logo">
       <img src="/dice.svg" alt="" />
-      桌游柜
+      半日闲
     </div>
   )
 }
@@ -147,7 +147,7 @@ export function Cover({ game, children }) {
       ) : (
         <div className="placeholder">
           <LibraryBig />
-          {game.name || '桌游柜'}
+          {game.name || '半日闲'}
         </div>
       )}
       {children}
