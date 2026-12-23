@@ -1,8 +1,9 @@
-import { useProfiles, identify, withPlayerNames } from './profiles'
+import { useProfiles, identify, lookup, withPlayerNames } from './profiles'
 import React, { useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
   ChevronRight,
+  ChevronDown,
   Trash2,
   Trophy,
   PenLine,
@@ -13,7 +14,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { Dialog, message, request } from './common'
-import { Leaderboard, RoundTable } from './scoreview'
+import { Leaderboard, RoundTable, WinnerNames, PlayerFace } from './scoreview'
 import { project, standings, validScore } from '../scoring'
 import { localDay, normalizedRecord, validDay, importMatches } from '../records'
 import { PairScoreDevice, useAccess } from './family'
@@ -62,20 +63,64 @@ function ranks(row) {
 function winners(row) {
   return ranks(row).filter((r) => r.rank === 1)
 }
-function summarize(rows) {
+function participant(row, i, players) {
+  const name = row.names[i]
+  const id = row.playerIds?.[i] || lookup(players, name)?.id
+  return { key: id || 'guest:' + name, id, name }
+}
+function summarize(rows, players) {
   const stats = new Map()
   rows.forEach((row) =>
     ranks(row).forEach((p) => {
-      const item = stats.get(p.name) || { name: p.name, plays: 0, wins: 0 }
+      const person = participant(row, p.i, players)
+      const item = stats.get(person.key) || { ...person, plays: 0, wins: 0 }
       item.plays++
       if (p.rank === 1) item.wins++
-      stats.set(item.name, item)
+      stats.set(item.key, item)
     }),
   )
   return [...stats.values()].sort((a, b) => b.wins - a.wins || b.plays - a.plays)
 }
+function PlayerFilter({ people, value, change }) {
+  const [open, show] = useState(false)
+  const selected = people.get(value)
+  function pick(key) {
+    change(key)
+    show(false)
+  }
+  return (
+    <>
+      <button
+        className="history-player"
+        aria-haspopup="dialog"
+        aria-label={'战绩玩家 · ' + (selected?.name || '全部玩家')}
+        onClick={() => show(true)}
+      >
+        {selected && <PlayerFace id={selected.id} name={selected.name} />}
+        <span>{selected?.name || '全部玩家'}</span>
+        <ChevronDown />
+      </button>
+      {open && (
+        <Dialog title="战绩玩家" kind="player-picker" onClose={() => show(false)}>
+          <div className="picker-grid">
+            <button aria-pressed={!value} onClick={() => pick('')}>
+              全部玩家
+            </button>
+            {Array.from(people.values(), ({ key, id, name }) => (
+              <button key={key} aria-pressed={value === key} onClick={() => pick(key)}>
+                <PlayerFace name={name} id={id} />
+                <b>{name}</b>
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
 function EditRecord({ row, save, cancel, busy }) {
   const [warn, tell] = useState('')
+  const [labels, setLabels] = useState(row.names)
   function submit(e) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -113,8 +158,15 @@ function EditRecord({ row, save, cancel, busy }) {
               <th>玩家</th>
               {row.names.map((n, i) => (
                 <th key={i}>
+                  <PlayerFace
+                    name={labels[i] || n}
+                    id={labels[i] === n ? row.playerIds?.[i] : undefined}
+                  />
                   <input
                     name="name"
+                    onChange={(e) =>
+                      setLabels(labels.map((label, j) => (i === j ? e.target.value.trim() : label)))
+                    }
                     required
                     maxLength={24}
                     aria-label={'玩家 ' + (i + 1)}
@@ -219,14 +271,20 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
     }
   }
   const resolved = rows.map((r) => withPlayerNames(r, players))
+  const people = new Map()
+  for (const r of resolved)
+    r.names.forEach((_, i) => {
+      const entry = participant(r, i, players)
+      people.set(entry.key, entry)
+    })
+  const activePerson = people.has(person) ? person : ''
   const matches = resolved.filter(
     (r) =>
       (!day || r.playedOn === day) &&
       (!title || r.title === title || (game?.name === title && game.id === r.gameId)) &&
-      (!person || r.names.includes(person)),
+      (!activePerson || r.names.some((_, i) => participant(r, i, players).key === activePerson)),
   )
-  const stats = summarize(matches)
-  const names = [...new Set(resolved.flatMap((r) => r.names))]
+  const stats = summarize(matches, players)
   const games = [...new Set([...(game ? [game.name] : []), ...rows.map((r) => r.title)])]
   function updated(text) {
     back()
@@ -390,6 +448,7 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                     className={!family ? 'picked' : ''}
                     onClick={() => {
                       switchTo(false)
+                      filter('')
                       tell('')
                     }}
                   >
@@ -399,6 +458,7 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                     className={family ? 'picked' : ''}
                     onClick={() => {
                       switchTo(true)
+                      filter('')
                       tell('')
                     }}
                   >
@@ -460,12 +520,7 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                     <option key={n}>{n}</option>
                   ))}
                 </select>
-                <select aria-label="战绩玩家" value={person} onChange={(e) => filter(e.target.value)}>
-                  <option value="">全部玩家</option>
-                  {names.map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
+                <PlayerFilter people={people} value={activePerson} change={filter} />
                 <input
                   aria-label="战绩日期"
                   type="date"
@@ -487,8 +542,11 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                     </div>
                     <div className="match-leaders">
                       {stats.slice(0, 3).map((p) => (
-                        <div key={p.name}>
-                          <b>{p.name}</b>
+                        <div key={p.key}>
+                          <div className="named-player">
+                            <PlayerFace name={p.name} id={p.id} />
+                            <b>{p.name}</b>
+                          </div>
                           <small>
                             {p.plays} 场 · {p.wins} 胜
                           </small>
@@ -498,7 +556,8 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                     <details>
                       <summary>全部玩家胜率 · 并列第一计胜</summary>
                       {stats.map((p) => (
-                        <div className="win-item" key={p.name}>
+                        <div className="win-item" key={p.key}>
+                          <PlayerFace name={p.name} id={p.id} />
                           <b>{p.name}</b>
                           <span>
                             {p.plays} 场 · {p.wins} 胜
@@ -537,7 +596,7 @@ export function HistoryDialog({ close, offline = false, game, notify }) {
                             </small>
                           </span>
                           <span>
-                            <b>{best.map((p) => p.name).join('、')}</b>
+                            <WinnerNames winners={best} playerIds={m.playerIds} />
                             <small>
                               {best.length > 1 ? '并列第一 · ' : ''}
                               {best[0].total} 分

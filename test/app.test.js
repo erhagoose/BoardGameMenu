@@ -12,7 +12,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { search, examples, gameData, count } from '../catalog/index.js'
 import { defaults, project, standings, reached, checkRules } from '../scoring.js'
-import { selectGames, stats } from '../shared.js'
+import { selectGames, stats, inShelfOrder, moveVisible } from '../shared.js'
 
 test('catalog and Chinese aliases', () => {
   assert.ok(count > 140000)
@@ -53,6 +53,34 @@ test('joint filters, score averages and open ranges', () => {
   assert.deepEqual(stats(examples[0]), { like: '4.8' })
   assert.deepEqual(stats({ ratings: [] }), { like: null })
   assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0' })
+})
+test('rating order compares unrounded averages and ranks unrated games last', () => {
+  const games = [[], [4], [4, 4, 4.1]].map((scores) => ({ ratings: scores.map((like) => ({ like })) }))
+  const f = { order: 'like', genres: [], limits: [], q: '' }
+  assert.equal(stats(games[1]).like, stats(games[2]).like)
+  assert.deepEqual(selectGames(games, f, []), [games[2], games[1], games[0]])
+})
+test('moving filtered games preserves hidden slots, while automatic orders use game data', () => {
+  const games = [1, 4, 2, 3].map((like) => ({
+    id: 'g' + like,
+    ratings: [{ like }],
+    minutes: like * 5,
+    name: 'game' + like,
+  }))
+  const ids = moveVisible(games, [games[0], games[2], games[3]], 2, 0)
+  assert.deepEqual(ids, ['g3', 'g4', 'g1', 'g2'])
+  const moved = inShelfOrder(games, ids)
+  assert.deepEqual(moveVisible(moved, moved, 0, 3), ['g4', 'g1', 'g2', 'g3'])
+  assert.deepEqual(
+    inShelfOrder([{ id: 'new' }, ...games.slice(1)], ids).map((g) => g.id),
+    ['new', 'g3', 'g4', 'g2'],
+  )
+  const sorted = (order) =>
+    selectGames(moved, { order, genres: [], limits: [], q: '' }, []).map((g) => g.id)
+  assert.deepEqual(sorted('like'), ['g4', 'g3', 'g2', 'g1'])
+  assert.deepEqual(sorted('time'), ['g1', 'g2', 'g3', 'g4'])
+  assert.deepEqual(sorted('name'), ['g1', 'g2', 'g3', 'g4'])
+  assert.deepEqual(sorted('default'), ids)
 })
 test('sponsor filters support multiple profiles, unassigned games and intersecting conditions', () => {
   const f = { q: '', n: 4, genres: [], limits: [], sponsors: ['b', 'a'] }
@@ -149,6 +177,7 @@ test('isolated LAN service', async (t) => {
     await api('players/test', {}, 401, 'PUT')
     await api('players/test', {}, 401, 'DELETE')
     await api('games', {}, 401)
+    await api('games/order', { before: [], after: [] }, 401, 'PUT')
     await api('games/no', {}, 401, 'DELETE')
     await api('search?q=abc', null, 401)
     await api('backup', null, 401)
@@ -205,6 +234,33 @@ test('isolated LAN service', async (t) => {
     assert.ok(backup.games[0].cover.startsWith('data:image/webp;base64,'))
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
+  })
+  await t.test('shared order rejects stale and invalid moves and survives backups', async () => {
+    const other = await api('games', gameData(148228), 201)
+    const before = [other.id, id],
+      after = [id, other.id]
+    const reorder = (before, after, status = 200) => api('games/order', { before, after }, status, 'PUT')
+    const order = async () => (await api('library')).games.map((g) => g.id)
+    await reorder(before, [id, id], 400)
+    await reorder(before, [id, 'unknown'], 400)
+    await reorder(before, [id], 400)
+    assert.deepEqual(await order(), before)
+    await reorder(before, after)
+    await reorder(before, before, 409)
+    assert.deepEqual(await order(), after)
+    const saved = await api('backup')
+    assert.deepEqual(
+      saved.games.map((g) => g.id),
+      after,
+    )
+    await reorder(after, before)
+    await api('restore', saved)
+    assert.deepEqual(await order(), after)
+    const third = await api('games', gameData(266192), 201)
+    assert.deepEqual(await order(), [third.id, ...after])
+    await api('games/' + third.id, {}, 200, 'DELETE')
+    await api('games/' + other.id, {}, 200, 'DELETE')
+    assert.deepEqual(await order(), [id])
   })
   let profile
   await t.test(
@@ -375,6 +431,7 @@ test('isolated LAN service', async (t) => {
     await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 6, score: null })
     assert.equal((await api(prefix + 'read', { key: viewer })).state.score, undefined)
     await api('games', {}, 401)
+    await api('games/order', { before: [], after: [] }, 401, 'PUT')
     await api(prefix + 'disconnect', { key: control })
     assert.equal((await api(prefix + 'read', { key: viewer })).connected, false)
     await api(prefix + 'exit', { key: viewer })

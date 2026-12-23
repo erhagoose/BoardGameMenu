@@ -29,7 +29,8 @@ export function useScoreRemote({ enabled, back, setup, finished, round, dialog, 
     function key(e) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
       const root = document.querySelector('.remote-score')
-      const panel = root.querySelector('dialog[open]') || root
+      const panel =
+        document.activeElement.closest('dialog[open]') || root.querySelector('dialog[open]') || root
       const current = document.activeElement
       const score = current.matches('.adjust-score input')
       if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {

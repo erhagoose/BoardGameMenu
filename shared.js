@@ -1,7 +1,9 @@
 export const types = ['策略', '家庭', '聚会', '卡牌', '推理', '合作', '抽象', '冒险', '其他']
+function average({ ratings }) {
+  return ratings.length ? ratings.reduce((sum, r) => sum + r.like, 0) / ratings.length : null
+}
 export function stats(game) {
-  const total = game.ratings.reduce((sum, r) => sum + r.like, 0)
-  return { like: game.ratings.length ? (total / game.ratings.length).toFixed(1) : null }
+  return { like: average(game)?.toFixed(1) ?? null }
 }
 export function players(game) {
   return game.min === game.max ? game.min + ' 人' : game.min + '–' + game.max + ' 人'
@@ -26,8 +28,24 @@ export function selectGames(all, filters, favorites) {
       (!genres.length || genres.includes(g.type)) &&
       (!limits.length || limits.includes(Math.min(3, Math.floor((g.minutes - 1) / 30)))),
   )
-  if (order === 'like') result.sort((a, b) => (stats(b)[order] ?? -1) - (stats(a)[order] ?? -1))
+  if (order === 'like') result.sort((a, b) => (average(b) ?? -1) - (average(a) ?? -1))
   if (order === 'time') result.sort((a, b) => a.minutes - b.minutes)
   if (order === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
   return result
+}
+
+// Keep new arrivals at the front and ignore entries removed since the last sort.
+export function inShelfOrder(games, ids) {
+  if (!Array.isArray(ids) || !ids.length) return games
+  const positions = new Map(ids.map((id, i) => [id, i]))
+  return [...games].sort((a, b) => (positions.get(a.id) ?? -1) - (positions.get(b.id) ?? -1))
+}
+
+// Filtered-out games keep their slots in the full shelf.
+export function moveVisible(games, visible, from, to) {
+  const moved = [...visible]
+  moved.splice(to, 0, ...moved.splice(from, 1))
+  const slots = new Set(visible.map((g) => g.id))
+  let index = 0
+  return games.map((game) => (slots.has(game.id) ? moved[index++].id : game.id))
 }

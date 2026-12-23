@@ -808,16 +808,10 @@ section {
   height: 1.85em;
   pointer-events: none;
 }
-.card-sponsor .portrait,
-.scores .card-sponsor svg.lucide {
+.card-sponsor .portrait {
   width: 100%;
   height: 100%;
-}
-.scores .card-sponsor svg.lucide {
-  background: #dfeedf;
-  color: var(--green);
-  border-radius: 30%;
-  padding: 4px;
+  justify-content: center;
 }
 .scores small {
   font-size: 12px;
@@ -2141,4 +2135,43 @@ body:has(.remote) footer {
   .hero p {
     font-size: 11px;
   }
+}
+
+.order-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #64756d;
+  font-size: 13px;
+  margin: -6px 0 14px;
+}
+.order-note svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.order-note button {
+  color: var(--green);
+  margin-left: auto;
+  font-size: inherit;
+}
+.movable .card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.movable .titleline button {
+  cursor: grab;
+}
+.movable .card.shelf-held {
+  cursor: grabbing;
+  box-shadow:
+    0 12px 32px #13372d30,
+    0 0 0 2px var(--green);
+}
+.movable .card.shelf-slot {
+  opacity: 0.32;
+}
+.movable .card.sortable-fallback {
+  opacity: 0.96 !important;
+  transition: none;
 }

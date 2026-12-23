@@ -29,7 +29,6 @@ import {
 } from 'lucide-react'
 import {
   Logo,
-  Card,
   request,
   useLocal,
   SearchBar,
@@ -41,7 +40,8 @@ import {
   Cover,
   message,
 } from './common'
-import { selectGames, types, timeRanges } from '../shared'
+import { Shelf } from './shelf'
+import { inShelfOrder, moveVisible, selectGames, types, timeRanges } from '../shared'
 import { Account, Editor, Lookup } from './admin'
 import { Television, CastDialog, useController } from './tv'
 import { Scoreboard } from './scoreboard'
@@ -340,8 +340,13 @@ function App() {
     notify(text)
     timer.current = setTimeout(() => notify(''), 3000)
   }
+  const dragging = useRef(false)
+  const savingOrder = useRef(false)
+  const revision = useRef(0)
   const refresh = async () => {
+    const version = ++revision.current
     const d = await request('library')
+    if (dragging.current || savingOrder.current || revision.current !== version) return d
     setData(d)
     setError('')
     return d
@@ -371,7 +376,40 @@ function App() {
   const patch = (p) => set((prev) => ({ ...prev, ...p }))
   const reset = () => set({ ...initial, onlyFav: filters.onlyFav, order: filters.order })
   const games = data?.games || []
-  const results = useMemo(() => selectGames(games, filters, fav), [games, filters, fav])
+  const [personal, setPersonal] = useLocal('shelf.personalOrder', [])
+  const [collection, setCollection] = useLocal('shelf.collectionOrder', [])
+  const [pending, setPending] = useState(null)
+  const shared = data?.admin && !data.demo && !filters.onlyFav
+  const localOrder = filters.onlyFav ? collection : personal
+  const setOrder = filters.onlyFav ? setCollection : setPersonal
+  const order = shared ? pending : localOrder
+  const ordered = useMemo(() => inShelfOrder(games, order), [games, order])
+  const results = useMemo(
+    () => selectGames(filters.order === 'default' ? ordered : games, filters, fav),
+    [games, ordered, filters, fav],
+  )
+  async function move(from, to) {
+    const after = moveVisible(ordered, results, from, to)
+    if (!shared) {
+      setOrder(after)
+      flash('已在本机保存顺序')
+      return
+    }
+    savingOrder.current = true
+    revision.current++
+    setPending(after)
+    try {
+      await request('games/order', { before: games.map((g) => g.id), after }, 'PUT')
+      setData((current) => ({ ...current, games: inShelfOrder(current.games, after) }))
+      flash('已保存全家共用的默认顺序')
+    } catch (e) {
+      flash(message(e))
+      refresh().catch(() => {})
+    } finally {
+      savingOrder.current = false
+      setPending(null)
+    }
+  }
   const detail = modal?.kind === 'detail' && games.find((g) => g.id === modal.id)
   const remote = useController(results, detail, flash, projection)
   if (scoreRoute && (!scoreRoute.id || data || error)) {
@@ -598,17 +636,18 @@ function App() {
               </div>
             </div>
             {results.length ? (
-              <div className={layout}>
-                {results.map((g) => (
-                  <Card
-                    key={g.id}
-                    game={g}
-                    liked={fav.includes(g.id)}
-                    toggle={() => changeFav(g.id)}
-                    onOpen={() => show({ kind: 'detail', id: g.id })}
-                  />
-                ))}
-              </div>
+              <Shelf
+                games={results}
+                layout={layout}
+                fav={fav}
+                toggle={changeFav}
+                open={(id) => show({ kind: 'detail', id })}
+                move={move}
+                busy={dragging}
+                saving={!!pending}
+                scope={filters.order !== 'default' ? '' : shared ? '全家共享' : '仅本机'}
+                reset={!shared && localOrder.length ? () => setOrder([]) : null}
+              />
             ) : (
               <div className="empty">
                 {onlyFav && !filtered ? <Heart /> : <LibraryBig />}

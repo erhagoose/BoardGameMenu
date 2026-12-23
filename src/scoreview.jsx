@@ -14,6 +14,23 @@ export function Badge({ index, name, id }) {
   )
 }
 
+export function PlayerFace({ name, id }) {
+  return <Avatar player={lookup(useProfiles(), name, id) || { name }} />
+}
+
+export function WinnerNames({ winners, playerIds }) {
+  return (
+    <span className="winner-names">
+      {winners.map(({ name, i }) => (
+        <span className="named-player" key={i}>
+          <PlayerFace name={name} id={playerIds?.[i]} />
+          <b>{name}</b>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export function Leaderboard({ snapshot }) {
   const { names, values, rules, round, finished, last } = snapshot
   const ordered = standings(names, values, rules.win)
@@ -29,7 +46,7 @@ export function Leaderboard({ snapshot }) {
       {ordered.map(({ i, name, total, rank }) => (
         <div className={'rank-item ' + (rank === 1 && round ? 'leading' : '')} key={i}>
           <span>{rank === 1 && round ? <Crown /> : rank}</span>
-          <Badge index={i} name={name} id={snapshot.playerIds?.[i]} />
+          <PlayerFace name={name} id={snapshot.playerIds?.[i]} />
           <b>{name}</b>
           <small>{round ? points(last[i]) : ''}</small>
           <strong>{total}</strong>
@@ -60,7 +77,12 @@ export function RoundTable({ board, edit }) {
               <tr>
                 <th>轮次</th>
                 {names.map((n, i) => (
-                  <th key={i}>{n}</th>
+                  <th key={i}>
+                    <span className="named-player">
+                      <PlayerFace name={n} id={board.playerIds?.[i]} />
+                      {n}
+                    </span>
+                  </th>
                 ))}
               </tr>
             </thead>

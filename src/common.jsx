@@ -1,17 +1,6 @@
 import { Avatar, lookup, useProfiles } from './profiles'
 import React, { useEffect, useState, useRef } from 'react'
-import {
-  X,
-  Heart,
-  Users,
-  Clock,
-  Star,
-  Search,
-  LibraryBig,
-  Gift,
-  UserRound,
-  LoaderCircle,
-} from 'lucide-react'
+import { X, Heart, Users, Clock, Star, Search, LibraryBig, LoaderCircle } from 'lucide-react'
 import { players, stats, types } from '../shared'
 import QRCode from 'qrcode'
 export async function request(path, body, method = body ? 'POST' : 'GET') {
@@ -170,7 +159,7 @@ export function Tag({ game }) {
 }
 export function Rating({ game, expanded = false }) {
   const { like } = stats(game)
-  const player = lookup(useProfiles(), game.sponsor, game.sponsorId)
+  const player = lookup(useProfiles(), game.sponsor, game.sponsorId) || { name: game.sponsor }
   return (
     <div className="scores">
       <span title="喜爱度 · 满分 5 分">
@@ -181,12 +170,12 @@ export function Rating({ game, expanded = false }) {
       {game.sponsor &&
         (expanded ? (
           <span className="sponsor-tag">
-            <Avatar player={player} fallback={<Gift aria-hidden="true" />} />
+            <Avatar player={player} />
             <b>赞助人 · {game.sponsor}</b>
           </span>
         ) : (
           <span className="card-sponsor" role="img" aria-label={'赞助人 · ' + game.sponsor}>
-            <Avatar player={player} fallback={<UserRound aria-hidden="true" />} />
+            <Avatar player={player} />
           </span>
         ))}
     </div>
@@ -222,7 +211,7 @@ export function Favorite({ active, toggle, label = false }) {
 }
 export function Card({ game, onOpen, liked, toggle }) {
   return (
-    <article className="card">
+    <article className="card" data-game={game.id}>
       <Cover game={game}>{toggle && <Favorite active={liked} toggle={toggle} />}</Cover>
       <div className="info">
         <div className="titleline">

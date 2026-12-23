@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { examples, search, count, localCover, imageURL, gameData } from './catalog/index.js'
 import { checkRules, validProjection } from './scoring.js'
-import { types, clean } from './shared.js'
+import { types, clean, inShelfOrder } from './shared.js'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const app = express()
@@ -26,10 +26,13 @@ db.exec(`PRAGMA journal_mode=WAL;
 const get = (k) => db.prepare('SELECT value FROM settings WHERE key=?').get(k)?.value
 const set = (k, v) => db.prepare('INSERT OR REPLACE INTO settings VALUES (?,?)').run(k, v)
 const all = () =>
-  db
-    .prepare('SELECT body FROM games ORDER BY rowid DESC')
-    .all()
-    .map((r) => JSON.parse(r.body))
+  inShelfOrder(
+    db
+      .prepare('SELECT body FROM games ORDER BY rowid DESC')
+      .all()
+      .map((r) => JSON.parse(r.body)),
+    JSON.parse(get('shelfOrder') || '[]'),
+  )
 const find = (id) => JSON.parse(db.prepare('SELECT body FROM games WHERE id=?').get(id)?.body || 'null')
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status })
@@ -270,6 +273,17 @@ app.post('/api/games', async (req, res) => {
   }
   res.status(201).json(g)
 })
+app.put('/api/games/order', (req, res) => {
+  const { before, after } = req.body || {}
+  const ids = all().map((g) => g.id)
+  if (!Array.isArray(before) || !Array.isArray(after)) fail('排序格式错误')
+  if (ids.length !== before.length || ids.some((id, i) => before[i] !== id))
+    fail('桌游库顺序已改变，请重新拖动', 409)
+  const next = new Set(after)
+  if (after.length !== ids.length || ids.some((id) => !next.has(id))) fail('桌游编号不完整或重复')
+  set('shelfOrder', JSON.stringify(after))
+  res.json({ ok: true })
+})
 app.put('/api/games/:id', async (req, res) => {
   const g = await validate(req.body, req.params.id)
   const previous = find(g.id)
@@ -329,6 +343,7 @@ app.post('/api/restore', async (req, res) => {
   try {
     if (players) profiles.replace(players)
     db.exec('DELETE FROM games')
+    set('shelfOrder', '[]')
     const insert = db.prepare('INSERT INTO games VALUES(?,?)')
     for (const g of restored.reverse()) {
       profiles.link(g)

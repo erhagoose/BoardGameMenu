@@ -48,7 +48,7 @@ export function RuleFields({ rules: r, onChange, includeCount = false }) {
           }
         >
           <option value="manual">手动结束</option>
-          <option value="target">有人达到目标分</option>
+          <option value="target">达到目标分</option>
           <option value="rounds">固定轮数</option>
         </select>
       </label>

@@ -79,7 +79,8 @@
 }
 .match-stats small,
 .match-stats summary,
-.match-stats span {
+.match-stats > div:first-child span,
+.win-item > span:not(.portrait) {
   color: #c3d9d1;
   font-size: 13px;
 }
@@ -131,12 +132,12 @@
   gap: 10px;
   margin-bottom: 8px;
 }
-.match-summary span {
+.match-summary > span {
   display: grid;
   overflow-wrap: anywhere;
   gap: 3px;
 }
-.match-summary span + span {
+.match-summary > span + span {
   text-align: right;
   color: var(--green);
 }
@@ -266,5 +267,58 @@
   .history-tools > div button {
     padding: 7px 4px;
     font-size: 13px;
+  }
+}
+.history-player {
+  background: white;
+  height: 42px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  gap: 6px;
+  justify-content: flex-start;
+}
+.history-player span:not(.portrait) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-player svg.lucide {
+  margin-left: auto;
+  width: 16px;
+  flex: none;
+}
+.history-player .portrait,
+.win-item .portrait,
+.edit-record .portrait {
+  height: 24px;
+  width: 24px;
+  font-size: 13px;
+}
+.edit-record .portrait {
+  display: grid;
+  margin: 3px auto 6px;
+}
+.match-leaders .named-player {
+  display: flex;
+  margin-bottom: 4px;
+}
+.match-leaders .named-player .portrait {
+  width: 30px;
+  height: 30px;
+}
+.match-summary .winner-names {
+  justify-content: flex-end;
+}
+@media (max-width: 520px) {
+  .match-leaders .named-player {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .match-leaders b {
+    max-width: 100%;
+  }
+  .match-summary .named-player {
+    font-size: 14px;
   }
 }

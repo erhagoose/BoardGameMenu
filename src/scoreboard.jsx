@@ -23,7 +23,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { Dialog, request, message } from './common'
-import { Badge, Leaderboard, RoundTable, points } from './scoreview'
+import { Badge, Leaderboard, RoundTable, points, WinnerNames } from './scoreview'
 import { HistoryDialog } from './history'
 import { useAccess } from './family'
 import { saveRound, removeRound, finishMatch, localDay, newMatchId } from '../records'
@@ -314,7 +314,9 @@ function Result({ snapshot }) {
   return (
     <div className="score-winner">
       <Trophy />
-      <h2>{best.map((row) => row.name).join('、')}</h2>
+      <h2>
+        <WinnerNames winners={best} playerIds={snapshot.playerIds} />
+      </h2>
       <b>
         {best[0].total} 分 · {best.length > 1 ? '并列第一' : '本局第一'}
       </b>
