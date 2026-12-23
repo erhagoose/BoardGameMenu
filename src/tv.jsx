@@ -69,6 +69,7 @@ export function useController(games, detail, flash, score) {
         page,
         detail: detail?.id,
         score,
+        sentAt: Date.now(),
         rev: ++seq.current,
       }).catch((e) => {
         if (live) {
@@ -193,6 +194,8 @@ export function Television() {
           set(d)
           lastRead = Date.now()
         }
+        const timer = resp.state?.score?.timer
+        if (timer?.deadline) timer.deadline += Date.now() - resp.serverTime
         sync(resp.state || null)
         if (resp.connected) select(null)
         alert('')

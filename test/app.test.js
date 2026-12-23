@@ -196,7 +196,21 @@ test('isolated LAN service', async (t) => {
       score: { ...score, draft: [1, 2, 3] },
     })
     assert.deepEqual((await api(prefix + 'read', { key: viewer })).state.score, score)
-    await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 5, score: null })
+    const timer = { duration: 60, player: 1, left: 60000, deadline: 65000 }
+    const castTimer = (timer) => ({
+      key: control,
+      ids: [],
+      page: 0,
+      rev: 5,
+      sentAt: 15000,
+      score: { ...score, timer },
+    })
+    await api(prefix + 'send', castTimer({ ...timer, player: 3 }), 400)
+    await api(prefix + 'send', castTimer({ ...timer, extra: 'omit' }))
+    const projected = await api(prefix + 'read', { key: viewer })
+    assert.ok(Math.abs(projected.state.score.timer.deadline - projected.serverTime - 50000) < 1000)
+    assert.equal(projected.state.score.timer.extra, undefined)
+    await api(prefix + 'send', { key: control, ids: [], page: 0, rev: 6, score: null })
     assert.equal((await api(prefix + 'read', { key: viewer })).state.score, undefined)
     await api('games', {}, 401)
     await api(prefix + 'disconnect', { key: control })

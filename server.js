@@ -346,7 +346,7 @@ app.post('/api/tv/:code/:action', (req, res) => {
       r.control = null
       r.state = null
     }
-    return res.json({ state: r.state, connected: !!r.control })
+    return res.json({ state: r.state, connected: !!r.control, serverTime: Date.now() })
   }
   if (action === 'exit' && key === r.viewer) {
     rooms.delete(code)
@@ -385,6 +385,19 @@ app.post('/api/tv/:code/:action', (req, res) => {
           round,
           finished,
           rules: { count, win, end, limit, step, initial },
+        }
+        // Rebase the controller deadline so the TV can use its own wall clock.
+        if (req.body.score.timer) {
+          const { player, duration, left, deadline } = req.body.score.timer
+          const sent = Number.isSafeInteger(req.body.sentAt) ? req.body.sentAt : Date.now()
+          r.state.score.timer = {
+            player,
+            duration,
+            left,
+            deadline: deadline
+              ? Date.now() + Math.min(duration * 1000, Math.max(0, deadline - sent))
+              : 0,
+          }
         }
       }
     }

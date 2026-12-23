@@ -1,3 +1,4 @@
+import { TurnTimer, TVTimer } from './turn'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -310,7 +311,10 @@ export function Scoreboard({
   const draft = book.draft
   const setup = !board || resetting
   const close = () => show(null)
-  const snapshot = useMemo(() => (board && !setup ? project(board) : null), [board, setup])
+  const snapshot = useMemo(
+    () => (board && !setup ? { ...project(board), timer: book.timer || undefined } : null),
+    [board, setup, book.timer],
+  )
   useEffect(() => {
     const old = document.title
     document.title = (game ? game.name + ' · ' : '') + '计分板'
@@ -348,6 +352,7 @@ export function Scoreboard({
     report('')
     commit({
       active: { ...active, id: newMatchId(), gameId },
+      timer: null,
       archive,
       draft: emptyScores(active.names.length),
     })
@@ -395,7 +400,7 @@ export function Scoreboard({
   const dirty = draft.some((v) => v !== '')
   const finish = async () => {
     const record = { ...finishMatch(board), gameId }
-    commit({ active: record, draft: emptyScores(board.names.length) })
+    commit({ active: record, timer: null, draft: emptyScores(board.names.length) })
     close()
     window.scrollTo(0, 0)
     report('')
@@ -516,6 +521,9 @@ export function Scoreboard({
                 <span>请核对本轮分数，可结束对局或继续记分。</span>
               </div>
             )}
+            {!board.finished && (
+              <TurnTimer timer={book.timer} names={board.names} set={(timer) => commit({ timer })} />
+            )}
             <div className="score-grid">
               {board.finished ? (
                 <div className="score-panel final-panel">
@@ -581,7 +589,7 @@ export function Scoreboard({
         )}
         <footer>
           {unsaved ? '未保存' : '对局和草稿保存在当前浏览器'}
-          {connected ? ' · 电视仅显示已保存的成绩' : ''}
+          {connected ? ' · 电视同步计时和已保存的成绩' : ''}
         </footer>
       </main>
       {dialog?.kind === 'edit' && (
@@ -740,6 +748,7 @@ export function ScoreTV({ data }) {
     <div className="score-tv">
       <div>
         <h1>{data.title}</h1>
+        {data.timer && <TVTimer timer={data.timer} names={data.names} />}
         <span>
           {data.finished ? '对局结束' : '已完成 ' + data.round + ' 轮'} · {ruleText(data.rules)}{' '}
           {pages > 1 && ' · ' + (page + 1) + ' / ' + pages}

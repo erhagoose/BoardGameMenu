@@ -97,6 +97,22 @@ export function project(board) {
     last: rounds.at(-1) || names.map(() => 0),
   }
 }
+function validTimer(t, count) {
+  return (
+    t == null ||
+    (Number.isInteger(t.player) &&
+      t.player >= 0 &&
+      t.player < count &&
+      Number.isInteger(t.duration) &&
+      t.duration > 0 &&
+      t.duration <= 3600 &&
+      Number.isInteger(t.left) &&
+      t.left >= 0 &&
+      t.left <= t.duration * 1000 &&
+      Number.isSafeInteger(t.deadline) &&
+      t.deadline >= 0)
+  )
+}
 export function validProjection(p) {
   return (
     p &&
@@ -104,6 +120,7 @@ export function validProjection(p) {
     p.title.length <= 250 &&
     !checkRules(p.rules) &&
     typeof p.finished === 'boolean' &&
+    validTimer(p.timer, p.rules.count) &&
     Number.isSafeInteger(p.round) &&
     p.round >= 0 &&
     [p.names, p.values, p.last].every((a) => Array.isArray(a) && a.length === p.rules.count) &&

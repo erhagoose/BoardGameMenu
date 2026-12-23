@@ -807,3 +807,88 @@
     gap: 9px;
   }
 }
+.timer-toggle {
+  margin: 0 0 14px;
+}
+.turn-clock,
+.turn-person,
+.turn-actions,
+.tv-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.turn-clock {
+  padding: 12px 16px;
+  margin: 0 0 18px;
+  border-radius: 15px;
+  background: #e2efe4;
+  color: var(--dark);
+  flex-wrap: wrap;
+}
+.turn-person {
+  min-width: 0;
+  flex: 1;
+}
+.turn-actions {
+  margin-left: auto;
+}
+.turn-clock select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  height: 40px;
+  background: #ffffffad;
+  border: none;
+  min-width: 0;
+}
+.turn-person select {
+  flex: 1;
+  font-weight: 650;
+}
+.turn-clock strong,
+.tv-clock strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.turn-clock.expired {
+  background: #ffe7d7;
+  color: #a53a18;
+}
+.tv-clock {
+  color: var(--gold);
+  white-space: nowrap;
+  gap: 1vw;
+}
+.tv-clock strong {
+  font-size: 3vw;
+}
+.tv-clock b {
+  max-width: 16vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-clock.expired {
+  color: #ff9164;
+}
+@media (max-width: 810px) {
+  .turn-clock {
+    padding: 10px;
+    gap: 7px;
+  }
+  .turn-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .turn-person svg.lucide {
+    display: none;
+  }
+  .turn-clock strong {
+    font-size: 23px;
+  }
+  .turn-actions button:not(.icon) {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
