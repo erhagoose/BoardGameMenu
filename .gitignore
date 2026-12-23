@@ -6,3 +6,14 @@ data/
 output/
 *.log
 .env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+coverage/
+backups/
+桌游战绩-*.json
+桌游柜备份*.json
+shelf-*.json

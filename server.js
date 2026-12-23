@@ -286,7 +286,7 @@ app.get('/api/backup', requireAdmin, (req, res) => {
       g.cover = 'data:image/webp;base64,' + readFileSync(folder + g.cover).toString('base64')
     return g
   })
-  res.attachment('shelf-' + new Date().toISOString().slice(0, 10) + '.json').json({ version: 1, games })
+  res.attachment('shelf-' + localDay() + '.json').json({ version: 1, games })
 })
 app.post('/api/restore', async (req, res) => {
   const { games, version } = req.body
