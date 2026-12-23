@@ -892,3 +892,43 @@
     font-size: 14px;
   }
 }
+.tv-actions {
+  display: flex;
+  gap: 1vw;
+}
+.tv-actions button {
+  font-size: 1.55vw;
+  min-height: 3.6vw;
+  padding: 0 2vw;
+}
+.tv-actions button:focus,
+.tv .titleline button:focus {
+  outline: 4px solid var(--gold);
+  outline-offset: 5px;
+}
+.remote-score :is(button, input, select, summary):focus {
+  outline: 4px solid #ec9b1e;
+  outline-offset: 3px;
+}
+.remote-score .score-entry:focus-within {
+  background: #fff5d7;
+  box-shadow: 0 0 0 6px #fff5d7;
+  border-radius: 10px;
+}
+.remote-score .score-width {
+  max-width: 1460px;
+  width: 92%;
+}
+.remote-score .score-banner {
+  padding: 14px 26px;
+  margin: 14px 0;
+}
+.remote-score .score-person b,
+.remote-score .rank-item b,
+.remote-score button {
+  font-size: clamp(16px, 1.27vw, 25px);
+}
+.remote-help {
+  font-size: clamp(14px, 1.22vw, 25px);
+  font-weight: 600;
+}

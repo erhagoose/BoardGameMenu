@@ -1,3 +1,4 @@
+import { useScoreRemote } from './remote'
 import { TurnTimer, TVTimer } from './turn'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
@@ -211,7 +212,7 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
   )
 }
 
-function Entries({ names, draft, change, step, values }) {
+function Entries({ names, draft, change, step, values, tvMode }) {
   return (
     <div className="score-entries">
       {names.map((name, i) => {
@@ -242,6 +243,7 @@ function Entries({ names, draft, change, step, values }) {
               </button>
               <input
                 aria-label={name + ' 得分'}
+                readOnly={tvMode}
                 inputMode="numeric"
                 pattern="-?[0-9]+"
                 maxLength={7}
@@ -296,6 +298,7 @@ export function Scoreboard({
   cast,
   connected,
   offline,
+  tvMode = false,
   projectScore = noop,
 }) {
   const key = storageKey(gameId)
@@ -310,6 +313,15 @@ export function Scoreboard({
   const board = book.active
   const draft = book.draft
   const setup = !board || resetting
+  useScoreRemote({
+    enabled: tvMode,
+    back,
+    setup,
+    finished: board?.finished,
+    round: board?.rounds.length,
+    dialog: dialog?.kind,
+    hasTimer: !!book.timer,
+  })
   const close = () => show(null)
   const snapshot = useMemo(
     () => (board && !setup ? { ...project(board), timer: book.timer || undefined } : null),
@@ -415,7 +427,7 @@ export function Scoreboard({
     }
   }
   return (
-    <div className="score-app">
+    <div className={tvMode ? 'score-app remote-score' : 'score-app'}>
       <header>
         <div className="score-width score-top">
           {back && (
@@ -427,12 +439,13 @@ export function Scoreboard({
             <Calculator />
             计分板
           </span>
+          {tvMode && <span className="remote-help">↑ ↓ 选择 · ← → 调分 · 确认键前往保存</span>}
           <div className="score-utils">
             <button onClick={() => show({ kind: 'archive' })} aria-label="战绩">
               <History />
               <span>战绩</span>
             </button>{' '}
-            {!offline && (
+            {!offline && !tvMode && (
               <a
                 download="桌游计分板.html"
                 href="/score-offline.html"
@@ -550,6 +563,7 @@ export function Scoreboard({
                   </div>
                   <small>输入本轮增减分，留空记 0。加减按钮每次调整 {board.rules.step} 分。</small>
                   <Entries
+                    tvMode={tvMode}
                     names={board.names}
                     draft={draft}
                     change={changeDraft}
@@ -602,6 +616,7 @@ export function Scoreboard({
           wide
         >
           <Entries
+            tvMode={tvMode}
             names={board.names}
             step={board.rules.step}
             draft={dialog.row}

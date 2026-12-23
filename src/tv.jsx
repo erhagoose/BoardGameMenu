@@ -15,7 +15,7 @@ import {
   Submit,
 } from './common'
 
-import { ScoreTV } from './scoreboard'
+import { ScoreTV, Scoreboard } from './scoreboard'
 
 export function useController(games, detail, flash, score) {
   const [link, setLink] = useState(null),
@@ -166,6 +166,7 @@ export function Television() {
   const [data, set] = useState(null),
     [room, update] = useState(null),
     [state, sync] = useState(null),
+    [scoreId, scoreGame] = useState(null),
     [selection, select] = useState(null),
     [page, go] = useState(0),
     [full, setFull] = useState(false),
@@ -197,7 +198,10 @@ export function Television() {
         const timer = resp.state?.score?.timer
         if (timer?.deadline) timer.deadline += Date.now() - resp.serverTime
         sync(resp.state || null)
-        if (resp.connected) select(null)
+        if (resp.connected) {
+          select(null)
+          scoreGame(null)
+        }
         alert('')
       } catch (e) {
         alert('连接中断，正在重试…')
@@ -235,13 +239,20 @@ export function Television() {
   const visible = shown.slice(index * 8, index * 8 + 8)
   useEffect(() => {
     const key = (e) => {
-      if (state) return
+      if (state || scoreId !== null) return
       if (e.key === 'Escape' || e.key === 'Backspace') {
         e.preventDefault()
         select(null)
         return
       }
-      if (detail) return
+      if (detail) {
+        if (e.key.startsWith('Arrow')) {
+          e.preventDefault()
+          const controls = Array.from(document.querySelectorAll('.tvDetail button'))
+          controls.find((el) => el !== document.activeElement)?.focus()
+        }
+        return
+      }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -4, ArrowDown: 4 }[e.key]
       if (!step) return
       e.preventDefault()
@@ -259,7 +270,19 @@ export function Television() {
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [index, max, state, detail])
+  }, [index, max, state, detail, scoreId])
+  if (scoreId !== null && !state)
+    return (
+      <Scoreboard
+        tvMode
+        key={scoreId}
+        gameId={scoreId}
+        game={map.get(scoreId)}
+        games={games}
+        onGame={scoreGame}
+        back={() => scoreGame(null)}
+      />
+    )
   const expand = async () => {
     try {
       if (full) await document.exitFullscreen()
@@ -323,9 +346,14 @@ export function Television() {
             <Rating game={detail} expanded />
             <p>{detail.notes}</p>
             {!state && (
-              <button className="outline" onClick={() => select(null)}>
-                返回菜单
-              </button>
+              <div className="tv-actions">
+                <button autoFocus className="yellow" onClick={() => scoreGame(detail.id)}>
+                  计分板
+                </button>
+                <button className="outline" onClick={() => select(null)}>
+                  返回菜单
+                </button>
+              </div>
             )}
           </div>
         </div>
