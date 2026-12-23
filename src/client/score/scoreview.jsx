@@ -1,7 +1,7 @@
-import { Avatar, lookup, useProfiles } from './profiles'
+import { Avatar, lookup, useProfiles } from '../players/profiles'
 import React from 'react'
 import { Crown, Trophy, ListOrdered, PenLine } from 'lucide-react'
-import { project, standings } from '../scoring'
+import { project, standings } from '../../shared/scoring'
 export const points = (value) => (value > 0 ? '+' + value : String(value))
 export function Badge({ index, name, id }) {
   if (!name?.trim()) return <span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>

@@ -1,6 +1,6 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto'
-import { project } from './scoring.js'
-import { validateMatch } from './records.js'
+import { project } from '../shared/scoring.js'
+import { validateMatch } from '../shared/records.js'
 
 export function installFamily(app, { db, fail, token, isAdmin, requireAdmin, throttle }) {
   db.exec(`CREATE TABLE IF NOT EXISTS scorers (id TEXT PRIMARY KEY, label TEXT NOT NULL, digest TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);

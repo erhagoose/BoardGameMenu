@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import express from 'express'
-import { installFamily } from '../family.js'
+import { installFamily } from '../src/server/family.js'
 import {
   importMatches,
   localDay,
@@ -13,8 +13,8 @@ import {
   finishMatch,
   saveRound,
   removeRound,
-} from '../records.js'
-import { defaults } from '../scoring.js'
+} from '../src/shared/records.js'
+import { defaults } from '../src/shared/scoring.js'
 
 const before = new Date(2026, 11, 23, 23, 59).getTime(),
   after = before + 120000

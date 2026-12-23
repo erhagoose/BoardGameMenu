@@ -1,6 +1,6 @@
 import { StarPicker } from './stars'
-import { PlayerSelect } from './player-select'
-import { Devices } from './family'
+import { PlayerSelect } from '../players/player-select'
+import { Devices } from '../score/family'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Plus,
@@ -20,10 +20,10 @@ import {
   EyeOff,
   Eye,
 } from 'lucide-react'
-import { request, message, Dialog, SearchBar, Submit, Cover, QR, address } from './common'
-import { GameRules, numericRules } from './rules'
+import { request, message, Dialog, SearchBar, Submit, Cover, QR, address } from '../common'
+import { GameRules, numericRules } from '../score/rules'
 import { Batch } from './batch'
-import { types, players } from '../shared'
+import { types, players } from '../../shared/library'
 
 function useAction() {
   const [error, setError] = useState(''),

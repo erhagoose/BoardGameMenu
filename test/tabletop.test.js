@@ -10,7 +10,7 @@ import {
   pauseClock,
   timeLabel,
   publicTool,
-} from '../tabletop.js'
+} from '../src/shared/tabletop.js'
 
 const mixed = {
   groups: [

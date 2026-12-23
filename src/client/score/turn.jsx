@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { ToolSelect } from './tool-select'
+import { ToolSelect } from '../tools/tool-select'
 import { PlayerFace } from './scoreview'
 import { Timer, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 

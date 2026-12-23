@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Gift } from 'lucide-react'
-import { Dialog } from './common'
+import { Dialog } from '../common'
 import { Avatar, lookup, useProfiles } from './profiles'
 
 function Picker({ sponsor, selected, ratings, choose, close }) {

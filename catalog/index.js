@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { Converter } from 'opencc-js'
-import { clean, halfStars } from '../shared.js'
+import { clean, halfStars } from '../src/shared/library.js'
 import { samples } from './demo.js'
 const read = (file) => readFileSync(new URL(file, import.meta.url))
 const names = new Map(

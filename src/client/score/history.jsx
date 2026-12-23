@@ -1,4 +1,4 @@
-import { useProfiles, identify, lookup, withPlayerNames } from './profiles'
+import { useProfiles, identify, lookup, withPlayerNames } from '../players/profiles'
 import React, { useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
@@ -13,10 +13,10 @@ import {
   Download,
   Upload,
 } from 'lucide-react'
-import { Dialog, message, request } from './common'
+import { Dialog, message, request } from '../common'
 import { Leaderboard, RoundTable, WinnerNames, PlayerFace } from './scoreview'
-import { project, standings, validScore } from '../scoring'
-import { localDay, normalizedRecord, validDay, importMatches } from '../records'
+import { project, standings, validScore } from '../../shared/scoring'
+import { localDay, normalizedRecord, validDay, importMatches } from '../../shared/records'
 import { PairScoreDevice, useAccess } from './family'
 
 const prefix = 'shelf.score.v1.'

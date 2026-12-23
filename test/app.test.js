@@ -1,8 +1,8 @@
-import { finishMatch, saveRound, localDay } from '../records.js'
+import { finishMatch, saveRound, localDay } from '../src/shared/records.js'
 import test from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
-import { installPlayers } from '../players.js'
+import { installPlayers } from '../src/server/players.js'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
@@ -11,8 +11,15 @@ import { join } from 'node:path'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { search, examples, gameData, count } from '../catalog/index.js'
-import { defaults, project, standings, finalStandings, reached, checkRules } from '../scoring.js'
-import { selectGames, stats, inShelfOrder, moveVisible } from '../shared.js'
+import {
+  defaults,
+  project,
+  standings,
+  finalStandings,
+  reached,
+  checkRules,
+} from '../src/shared/scoring.js'
+import { selectGames, stats, inShelfOrder, moveVisible } from '../src/shared/library.js'
 
 test('catalog and Chinese aliases', () => {
   assert.ok(count > 140000)
@@ -151,7 +158,9 @@ test('isolated LAN service', async (t) => {
   listener.close()
   let server
   async function boot() {
-    server = spawn(process.execPath, ['server.js'], {
+    // Background launchers can start the server outside the project directory.
+    server = spawn(process.execPath, [join(import.meta.dirname, '..', 'server.js')], {
+      cwd: directory,
       env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATA_DIR: directory },
       stdio: ['ignore', 'pipe', 'inherit'],
     })

@@ -1,8 +1,8 @@
-import { PlayerChoices, useProfiles, identify, withPlayerNames } from './profiles'
-import { SoundButton, useAlarm } from './tv-sound'
-import { TVResults } from './tv-results'
-import { TableTools } from './table-tools'
-import { useScoreRemote } from './remote'
+import { PlayerChoices, useProfiles, identify, withPlayerNames } from '../players/profiles'
+import { SoundButton, useAlarm } from '../tv/tv-sound'
+import { TVResults } from '../tv/tv-results'
+import { TableTools } from '../tools/table-tools'
+import { useScoreRemote } from '../tv/remote'
 import { TurnTimer, TVTimer } from './turn'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
@@ -25,11 +25,11 @@ import {
   Users,
   Undo2,
 } from 'lucide-react'
-import { Dialog, Logo, request, message } from './common'
+import { Dialog, Logo, request, message } from '../common'
 import { Badge, PlayerFace, Leaderboard, RoundTable, points, WinnerNames } from './scoreview'
 import { HistoryDialog } from './history'
 import { useAccess } from './family'
-import { saveRound, removeRound, finishMatch, localDay, newMatchId } from '../records'
+import { saveRound, removeRound, finishMatch, localDay, newMatchId } from '../../shared/records'
 import { RuleFields, numericRules } from './rules'
 import {
   templates,
@@ -42,7 +42,7 @@ import {
   reached,
   validScore,
   ruleText,
-} from '../scoring'
+} from '../../shared/scoring'
 
 const noop = () => {}
 const emptyScores = (count) => Array(count).fill('')

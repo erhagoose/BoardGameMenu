@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Crown, Trophy, Users, Layers, Flag, ListOrdered, Sparkle } from 'lucide-react'
-import { finalStandings } from '../scoring'
-import { PlayerFace, points } from './scoreview'
+import { finalStandings } from '../../shared/scoring'
+import { PlayerFace, points } from '../score/scoreview'
 import './tv-results.css'
 
 function Laurels() {

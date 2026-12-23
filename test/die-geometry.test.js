@@ -9,11 +9,11 @@ import {
   rollDelay,
   rollDuration,
   rollTime,
-} from '../src/die-geometry.js'
+} from '../src/client/tools/die-geometry.js'
 
-import { modelFor, orient, polyPose } from '../src/polyhedra.js'
-import { diceParts, prepare } from '../src/poly-paint.js'
-import { rollSamples } from '../src/sound.js'
+import { modelFor, orient, polyPose } from '../src/client/tools/polyhedra.js'
+import { diceParts, prepare } from '../src/client/tools/poly-paint.js'
+import { rollSamples } from '../src/client/tools/sound.js'
 
 test('every D6 result faces upward and is the largest visible face at rest', () => {
   for (let value = 1; value <= 6; value++)

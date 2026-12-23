@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Dices, Timer, Play, Pause, Flag, Volume2, VolumeX, RotateCcw } from 'lucide-react'
-import { clockValue, clockDone, pauseClock, timeLabel, maxTime } from '../tabletop'
+import { clockValue, clockDone, pauseClock, timeLabel, maxTime } from '../../shared/tabletop'
 import { chime } from './sound'
-import { Dialog, useLocal } from './common'
+import { Dialog, useLocal } from '../common'
 import { CastDice, DicePanel, starter } from './dice'
 import './table-tools.css'
 

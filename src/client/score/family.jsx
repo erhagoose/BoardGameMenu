@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { ShieldCheck, Smartphone, RefreshCw, Trash2 } from 'lucide-react'
-import { Dialog, request, message } from './common'
+import { Dialog, request, message } from '../common'
 
 export function useAccess(offline) {
   const [identity, set] = useState(null)

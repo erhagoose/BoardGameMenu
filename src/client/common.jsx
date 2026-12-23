@@ -1,7 +1,7 @@
-import { Avatar, lookup, useProfiles } from './profiles'
+import { Avatar, lookup, useProfiles } from './players/profiles'
 import React, { useEffect, useState, useRef } from 'react'
 import { X, Heart, Users, Clock, Star, Search, LibraryBig, LoaderCircle } from 'lucide-react'
-import { players, stats, types } from '../shared'
+import { players, stats, types } from '../shared/library'
 import QRCode from 'qrcode'
 export async function request(path, body, method = body ? 'POST' : 'GET') {
   const res = await fetch('/api/' + path, {

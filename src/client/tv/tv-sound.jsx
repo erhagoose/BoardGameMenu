@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
-import { useLocal } from './common'
-import { chime, clatter } from './sound'
+import { useLocal } from '../common'
+import { chime, clatter } from '../tools/sound'
 
 // TV polls rebase deadlines on each response. Only a running -> expired
 // transition should ring, including when the controller already stopped at zero.

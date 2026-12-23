@@ -1,6 +1,6 @@
-import { Avatar, lookup, Profiles, SponsorFilter } from './profiles'
-import { Stars } from './stars'
-import { PlayerAdmin } from './player-admin'
+import { Avatar, lookup, Profiles, SponsorFilter } from './players/profiles'
+import { Stars } from './library/stars'
+import { PlayerAdmin } from './players/player-admin'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -40,16 +40,16 @@ import {
   Cover,
   message,
 } from './common'
-import { Shelf } from './shelf'
-import { inShelfOrder, moveVisible, selectGames, types, timeRanges } from '../shared'
-import { Account, Editor, Lookup } from './admin'
-import { Television, CastDialog, useController } from './tv'
-import { Scoreboard } from './scoreboard'
+import { Shelf } from './library/shelf'
+import { inShelfOrder, moveVisible, selectGames, types, timeRanges } from '../shared/library'
+import { Account, Editor, Lookup } from './library/admin'
+import { Television, CastDialog, useController } from './tv/tv'
+import { Scoreboard } from './score/scoreboard'
 import './style.css'
-import './score.css'
-import './history.css'
-import './profiles.css'
-import { HistoryDialog } from './history'
+import './score/score.css'
+import './score/history.css'
+import './players/profiles.css'
+import { HistoryDialog } from './score/history'
 
 function currentPage() {
   const url = new URL(location.href)

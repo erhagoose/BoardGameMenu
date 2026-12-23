@@ -34,9 +34,22 @@ npm run dev
 - 在 [catalog/names.txt](catalog/names.txt) 中按「BGG 编号 中文名 别名」添加一行，用空格分隔。重启服务后生效。
 - 重建索引需要 Python 3.9 以上和 [BGG Data Full](https://www.kaggle.com/datasets/sylvainballerini/bgg-data-full) 同结构的 ZIP。运行 `python3 catalog/build.py /path/to/archive.zip` 会覆盖 `catalog/games.json.gz`，不会改写用户藏库。核对记录数、快照日期和[数据许可](THIRD_PARTY_NOTICES.md)，运行测试后重启服务。
 
-## 模块与接口
+## 项目结构
 
-前端为 React + Vite，后端为 Express + Node SQLite。筛选和喜爱度计算在 `shared.js`，对局计分逻辑在 `scoring.js`，日期和对局校验在 `records.js`，设备授权与家庭战绩接口在 `family.js`，离线单文件由 `offline.js` 在构建后生成，数据适配器在 `catalog/index.js`。页面与数据通过 JSON API 分离，便于未来复用。
+| 目录 | 主要内容 |
+| --- | --- |
+| [src/client](src/client) | [React 入口](src/client/main.jsx)、通用组件和样式。按桌游库 `library/`、玩家 `players/`、计分与战绩 `score/`、骰子与计时 `tools/`、电视投屏 `tv/` 分组 |
+| [src/server](src/server) | [Express 服务](src/server/index.js)、SQLite 存储、[玩家管理](src/server/players.js)、[设备授权与家庭战绩](src/server/family.js) |
+| [src/shared](src/shared) | 前后端共用的[筛选与评分](src/shared/library.js)、[计分规则](src/shared/scoring.js)、[对局校验](src/shared/records.js)和[桌面工具逻辑](src/shared/tabletop.js) |
+| [catalog](catalog) | 本地检索、桌游索引、中文别名和示例数据 |
+| [public](public) | 内置封面、字体、图标和背景图 |
+| [scripts](scripts) | [离线计分板打包](scripts/offline.js)、[管理员密码重置](scripts/reset-password.js)和 [macOS 启停脚本](scripts/macos) |
+| [test](test) | 使用 Node.js 内置测试框架的单元测试和服务集成测试 |
+| [docs](docs) | 使用手册、部署指南和截图 |
+
+根目录的 [index.html](index.html) 是 Vite 入口，[server.js](server.js) 是 `npm start` 和后台服务共用的启动入口。构建产物放在 `dist/`，运行数据默认放在 `data/`，两者都不提交到 Git。
+
+## JSON API
 
 | 路径 | 用途 |
 | --- | --- |

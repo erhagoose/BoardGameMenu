@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -eu
-cd "${0:A:h}"
+cd "${0:A:h}/../.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 label=local.haotian.boardgamemenu
 url=http://localhost:3721

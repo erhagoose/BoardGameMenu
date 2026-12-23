@@ -1,6 +1,6 @@
 import React from 'react'
 import { SlidersHorizontal, ChevronDown } from 'lucide-react'
-import { defaults, checkRules, ruleText, maxPlayers } from '../scoring'
+import { defaults, checkRules, ruleText, maxPlayers } from '../../shared/scoring'
 
 export function numericRules(r) {
   return {

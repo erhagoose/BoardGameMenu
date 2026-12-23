@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useEffectEvent } from 'react'
 import Sortable from 'sortablejs'
 import { GripVertical } from 'lucide-react'
-import { Card } from './common'
+import { Card } from '../common'
 
 export function Shelf({ games, layout, fav, toggle, open, move, scope, reset, busy, saving }) {
   const list = useRef()

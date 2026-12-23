@@ -1,7 +1,7 @@
-import { PlayerSelect } from './player-select'
+import { PlayerSelect } from '../players/player-select'
 import React, { useState } from 'react'
-import { Dialog, request, message } from './common'
-import { clean, players } from '../shared'
+import { Dialog, request, message } from '../common'
+import { clean, players } from '../../shared/library'
 import { ArrowLeft, Search } from 'lucide-react'
 
 function eligible(game) {

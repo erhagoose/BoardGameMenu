@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { ImagePlus, PenLine, Plus, Trash2, Users } from 'lucide-react'
 import { Avatar, useProfiles } from './profiles'
-import { Dialog, message, request } from './common'
+import { Dialog, message, request } from '../common'
 
 export function PlayerAdmin({ games, close, refresh }) {
   const players = useProfiles()

@@ -1,6 +1,6 @@
 import { useTVSound, SoundButton } from './tv-sound'
-import { ToolTV } from './table-tools'
-import { Profiles } from './profiles'
+import { ToolTV } from '../tools/table-tools'
+import { Profiles } from '../players/profiles'
 import React, { useEffect, useRef, useState } from 'react'
 import { Cast, Expand, Monitor, ChevronLeft, ChevronRight, Minimize, X } from 'lucide-react'
 import {
@@ -16,10 +16,10 @@ import {
   Meta,
   Cover,
   Submit,
-} from './common'
+} from '../common'
 
-import { ScoreTV, Scoreboard } from './scoreboard'
-import { version } from '../package.json'
+import { ScoreTV, Scoreboard } from '../score/scoreboard'
+import { version } from '../../../package.json'
 
 const tvPath = '/tv?v=' + version
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
-import { halfStars } from './shared.js'
+import { halfStars } from '../shared/library.js'
 
 export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
   db.exec(

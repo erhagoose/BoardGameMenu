@@ -28,9 +28,9 @@ npm start
 
 ### 方式二 · macOS 后台启动
 
-1. 安装 Node.js，下载并解压项目。双击 **启动桌游柜.command**。脚本在首次启动时安装依赖并构建页面，之后自动打开浏览器。两个脚本沿用项目早期的文件名。
-2. 关闭终端窗口后服务仍在运行。双击 **停止桌游柜.command** 可停止。注销或重启电脑后需要重新启动。
-3. 如果双击无法运行，可在项目目录用 `zsh ./启动桌游柜.command` 和 `zsh ./停止桌游柜.command`。日志位于 `data/server.log` 与 `data/error.log`。
+1. 安装 Node.js，下载并解压项目。打开 [scripts/macos](../scripts/macos) 文件夹，双击 **启动半日闲.command**。脚本首次运行时会安装依赖、构建页面，然后自动打开浏览器。
+2. 关闭终端窗口后服务仍在运行。双击同一文件夹里的 **停止半日闲.command** 即可停止。注销或重启电脑后需要重新启动。
+3. 如果双击无法运行，可在项目根目录执行 `zsh scripts/macos/启动半日闲.command` 或 `zsh scripts/macos/停止半日闲.command`。日志位于 `data/server.log` 与 `data/error.log`。
 
 脚本按默认端口 3721 检测服务。自定义端口或数据目录时建议使用方式一。
 
