@@ -1,3 +1,4 @@
+import { localDay } from '../records.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -119,6 +120,8 @@ test('isolated LAN service', async (t) => {
     await api('games', { ...game, cover: 'http://example.invalid/' }, 400)
     await api('games', { ...game, scoring: { ...scoring, step: 0 } }, 400)
     const saved = await api('games', game, 201)
+    assert.equal(saved.addedOn, localDay())
+    assert.equal(saved.savedOn, saved.addedOn)
     id = saved.id
     assert.equal(saved.ratings.length, 0)
     const lib = await api('library')
@@ -136,6 +139,8 @@ test('isolated LAN service', async (t) => {
       200,
       'PUT',
     )
+    assert.equal(edited.addedOn, saved.addedOn)
+    assert.equal(edited.savedOn, localDay())
     assert.ok(edited.cover.startsWith('/media/'))
     assert.equal((await fetch(root + edited.cover)).status, 200)
     backup = await api('backup')
@@ -153,7 +158,9 @@ test('isolated LAN service', async (t) => {
     await api('login', { password })
     await api('games/' + id, {}, 200, 'DELETE')
     assert.equal((await api('library')).games.length, 0)
+    backup.games[0].addedOn = '2024-02-29'
     await api('restore', backup)
+    assert.equal((await api('library')).games[0].addedOn, '2024-02-29')
     assert.equal((await api('library')).games[0].id, id)
     assert.deepEqual((await api('library')).games[0].scoring, scoring)
     await api('logout', {})

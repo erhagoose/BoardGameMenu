@@ -1,0 +1,103 @@
+import React from 'react'
+import { Crown, Trophy, ListOrdered, PenLine } from 'lucide-react'
+import { project, standings } from '../scoring'
+export const points = (value) => (value > 0 ? '+' + value : String(value))
+export function Badge({ index }) {
+  return <span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>
+}
+
+export function Leaderboard({ snapshot }) {
+  const { names, values, rules, round, finished, last } = snapshot
+  const ordered = standings(names, values, rules.win)
+  return (
+    <div className="score-panel leaderboard">
+      <div className="score-sub">
+        <h2>
+          <Trophy />
+          {finished ? '最终排名' : '实时排名'}
+        </h2>
+        <small>{rules.win === 'high' ? '高分胜' : '低分胜'}</small>
+      </div>
+      {ordered.map(({ i, name, total, rank }) => (
+        <div className={'rank-item ' + (rank === 1 && round ? 'leading' : '')} key={i}>
+          <span>{rank === 1 && round ? <Crown /> : rank}</span>
+          <Badge index={i} />
+          <b>{name}</b>
+          <small>{round ? points(last[i]) : ''}</small>
+          <strong>{total}</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function RoundTable({ board, edit }) {
+  const { names, rounds, rules } = board
+  const sums = project(board).values
+  return (
+    <div className="score-panel round-log">
+      <div className="score-sub">
+        <h2>
+          <ListOrdered />
+          每轮明细
+        </h2>
+        <small>共 {rounds.length} 轮</small>
+      </div>
+      {!rounds.length ? (
+        <small>保存第一轮后，可以在这里查看和修改每轮分数。</small>
+      ) : (
+        <div className="round-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>轮次</th>
+                {names.map((n, i) => (
+                  <th key={i}>{n}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rounds
+                .map((row, i) => (
+                  <tr key={i}>
+                    <th>
+                      {edit ? (
+                        <button onClick={() => edit(i)}>
+                          第 {i + 1} 轮<PenLine />
+                        </button>
+                      ) : (
+                        '第 ' + (i + 1) + ' 轮'
+                      )}
+                      {board.roundDates?.[i] && (
+                        <small className="round-date">{board.roundDates[i]}</small>
+                      )}
+                    </th>
+                    {row.map((v, j) => (
+                      <td key={j}>{points(v)}</td>
+                    ))}
+                  </tr>
+                ))
+                .reverse()}
+              {rules.initial !== 0 && (
+                <tr>
+                  <th>起始分</th>
+                  {names.map((_, i) => (
+                    <td key={i}>{rules.initial}</td>
+                  ))}
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>合计</th>
+                {sums.map((s, i) => (
+                  <td key={i}>{s}</td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}

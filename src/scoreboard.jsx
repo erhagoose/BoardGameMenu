@@ -5,12 +5,10 @@ import {
   Calculator,
   Cast,
   Check,
-  ChevronRight,
   Crown,
   Download,
   Flag,
   History,
-  ListOrdered,
   Minus,
   PenLine,
   Plus,
@@ -21,7 +19,11 @@ import {
   Users,
   Undo2,
 } from 'lucide-react'
-import { Dialog } from './common'
+import { Dialog, request, message } from './common'
+import { Badge, Leaderboard, RoundTable, points } from './scoreview'
+import { HistoryDialog } from './history'
+import { useAccess } from './family'
+import { saveRound, removeRound, finishMatch, localDay, newMatchId } from '../records'
 import { RuleFields, numericRules } from './rules'
 import {
   templates,
@@ -39,7 +41,6 @@ import {
 const noop = () => {}
 const emptyScores = (count) => Array(count).fill('')
 const defaultName = (i) => '玩家 ' + (i + 1)
-const points = (value) => (value > 0 ? '+' + value : String(value))
 const storageKey = (id) => 'shelf.score.v1.' + (id || 'general')
 const recentKey = 'shelf.score.recent'
 function read(key, fallback) {
@@ -52,10 +53,6 @@ function read(key, fallback) {
 function namesFor(names, count) {
   return Array.from({ length: count }, (_, i) => names[i]?.trim() || defaultName(i))
 }
-function Badge({ index }) {
-  return <span className={'player-badge badge-' + (index % 6)}>{index + 1}</span>
-}
-
 function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
   const [preset, pick] = useState(previous?.preset || 0)
   const [custom, setCustom] = useState(previous?.finished && game ? null : previous?.rules || null)
@@ -213,31 +210,6 @@ function Setup({ game, games, party, previous, onGame, onStart, cancel }) {
   )
 }
 
-function Leaderboard({ snapshot }) {
-  const { names, values, rules, round, finished, last } = snapshot
-  const ordered = standings(names, values, rules.win)
-  return (
-    <div className="score-panel leaderboard">
-      <div className="score-sub">
-        <h2>
-          <Trophy />
-          {finished ? '最终排名' : '实时排名'}
-        </h2>
-        <small>{rules.win === 'high' ? '高分胜' : '低分胜'}</small>
-      </div>
-      {ordered.map(({ i, name, total, rank }) => (
-        <div className={'rank-item ' + (rank === 1 && round ? 'leading' : '')} key={i}>
-          <span>{rank === 1 && round ? <Crown /> : rank}</span>
-          <Badge index={i} />
-          <b>{name}</b>
-          <small>{round ? points(last[i]) : ''}</small>
-          <strong>{total}</strong>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function Entries({ names, draft, change, step, values }) {
   return (
     <div className="score-entries">
@@ -299,73 +271,6 @@ function Entries({ names, draft, change, step, values }) {
     </div>
   )
 }
-function RoundTable({ board, edit }) {
-  const { names, rounds, rules } = board
-  const sums = project(board).values
-  return (
-    <div className="score-panel round-log">
-      <div className="score-sub">
-        <h2>
-          <ListOrdered />
-          每轮明细
-        </h2>
-        <small>共 {rounds.length} 轮</small>
-      </div>
-      {!rounds.length ? (
-        <small>保存第一轮后，可以在这里查看和修改每轮分数。</small>
-      ) : (
-        <div className="round-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>轮次</th>
-                {names.map((n, i) => (
-                  <th key={i}>{n}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rounds
-                .map((row, i) => (
-                  <tr key={i}>
-                    <th>
-                      {edit ? (
-                        <button onClick={() => edit(i)}>
-                          第 {i + 1} 轮<PenLine />
-                        </button>
-                      ) : (
-                        '第 ' + (i + 1) + ' 轮'
-                      )}
-                    </th>
-                    {row.map((v, j) => (
-                      <td key={j}>{points(v)}</td>
-                    ))}
-                  </tr>
-                ))
-                .reverse()}
-              {rules.initial !== 0 && (
-                <tr>
-                  <th>起始分</th>
-                  {names.map((_, i) => (
-                    <td key={i}>{rules.initial}</td>
-                  ))}
-                </tr>
-              )}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th>合计</th>
-                {sums.map((s, i) => (
-                  <td key={i}>{s}</td>
-                ))}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-    </div>
-  )
-}
 function Result({ snapshot }) {
   const { names, values, rules } = snapshot
   const best = standings(names, values, rules.win).filter((row) => row.rank === 1)
@@ -398,6 +303,9 @@ export function Scoreboard({
   const [dialog, show] = useState(null)
   const [resetting, reset] = useState(false)
   const [error, setError] = useState('')
+  const access = useAccess(offline)
+  const [share, setShare] = useState(false)
+  const [status, report] = useState('')
   const board = book.active
   const draft = book.draft
   const setup = !board || resetting
@@ -436,8 +344,13 @@ export function Scoreboard({
     }
   }
   function start(active) {
-    const archive = board?.finished ? [board, ...book.archive].slice(0, 10) : book.archive
-    commit({ active, archive, draft: emptyScores(active.names.length) })
+    const archive = board?.finished ? [board, ...book.archive] : book.archive
+    report('')
+    commit({
+      active: { ...active, id: newMatchId(), gameId },
+      archive,
+      draft: emptyScores(active.names.length),
+    })
     try {
       localStorage.setItem(recentKey, JSON.stringify(active.names))
     } catch {}
@@ -455,16 +368,17 @@ export function Scoreboard({
       setError('请输入本轮得分。全员零分时，请至少填写一个 0。')
       return
     }
-    const rounds = board.rounds.slice()
-    rounds[index] = row.map(Number)
     const appending = index === board.rounds.length
-    commit({ active: { ...board, rounds }, draft: appending ? emptyScores(board.names.length) : draft })
+    commit({
+      active: saveRound(board, row.map(Number), index),
+      draft: appending ? emptyScores(board.names.length) : draft,
+    })
     close()
     setError('')
     if (appending) window.scrollTo(0, 0)
   }
   function erase(index) {
-    commit({ active: { ...board, rounds: board.rounds.filter((_, i) => i !== index) } })
+    commit({ active: removeRound(board, index) })
     setError('')
     close()
   }
@@ -479,10 +393,21 @@ export function Scoreboard({
     setError('')
   }
   const dirty = draft.some((v) => v !== '')
-  const finish = () => {
-    commit({ active: { ...board, finished: true }, draft: emptyScores(board.names.length) })
+  const finish = async () => {
+    const record = { ...finishMatch(board), gameId }
+    commit({ active: record, draft: emptyScores(board.names.length) })
     close()
     window.scrollTo(0, 0)
+    report('')
+    if (share && access) {
+      report('正在保存到家庭…')
+      try {
+        await request('records', { record })
+        report('已保存到家庭战绩')
+      } catch (e) {
+        report(message(e) + '。可从「战绩 → 本机战绩」重新提交或确认覆盖。')
+      }
+    }
   }
   return (
     <div className="score-app">
@@ -498,12 +423,10 @@ export function Scoreboard({
             计分板
           </span>
           <div className="score-utils">
-            {book.archive.length > 0 && (
-              <button onClick={() => show({ kind: 'archive' })} aria-label="对局记录">
-                <History />
-                <span>对局记录</span>
-              </button>
-            )}
+            <button onClick={() => show({ kind: 'archive' })} aria-label="战绩">
+              <History />
+              <span>战绩</span>
+            </button>{' '}
             {!offline && (
               <a
                 download="桌游计分板.html"
@@ -531,7 +454,7 @@ export function Scoreboard({
               {setup
                 ? '准备开局'
                 : board.finished
-                  ? '对局结束'
+                  ? '对局结束 · ' + (board.playedOn || localDay(board.started) + ' 开局')
                   : '已完成 ' + board.rounds.length + ' 轮'}
               {connected ? ' · 正在投屏' : ''}
             </small>
@@ -597,6 +520,7 @@ export function Scoreboard({
               {board.finished ? (
                 <div className="score-panel final-panel">
                   <Result snapshot={snapshot} />
+                  {status && <p role="status">{status}</p>}
                   <button
                     className="outline"
                     onClick={() => commit({ active: { ...board, finished: false } })}
@@ -748,6 +672,13 @@ export function Scoreboard({
             <p>将按已保存的 {board.rounds.length} 轮得分结算。结束后仍可继续计分。</p>
           )}
           <div className="actions">
+            <small>按本机日期 {localDay()} 记入战绩。</small>
+            {access && (
+              <label className="share-check">
+                <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+                同时保存到家庭战绩（{access}）
+              </label>
+            )}
             <button className="outline" onClick={close}>
               返回计分
             </button>
@@ -778,31 +709,18 @@ export function Scoreboard({
         </Dialog>
       )}
       {dialog?.kind === 'archive' && (
-        <Dialog title="对局记录" onClose={close}>
-          <p>保留当前计分板最近 10 场已归档的对局。</p>
-          {book.archive.map((a, i) => (
-            <button className="past-game" key={i} onClick={() => show({ kind: 'review', past: a })}>
-              <div>
-                <b>{a.title}</b>
-                <small>
-                  {new Date(a.started).toLocaleString('zh-CN')} · {a.rounds.length} 轮
-                </small>
-              </div>
-              <ChevronRight />
-            </button>
-          ))}
-        </Dialog>
-      )}
-      {dialog?.kind === 'review' && (
-        <Dialog title={dialog.past.title} wide onClose={close}>
-          <Leaderboard snapshot={project(dialog.past)} />
-          <RoundTable board={dialog.past} />
-          <div className="actions">
-            <button className="outline" onClick={() => show({ kind: 'archive' })}>
-              返回记录
-            </button>
-          </div>
-        </Dialog>
+        <HistoryDialog
+          game={game}
+          offline={offline}
+          close={close}
+          notify={(storage, b) => {
+            if (storage === key) {
+              save(b)
+              reset(false)
+              report('')
+            }
+          }}
+        />
       )}
     </div>
   )

@@ -1,0 +1,503 @@
+import React, { useEffect, useState } from 'react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Trash2,
+  Trophy,
+  PenLine,
+  CloudUpload,
+  RefreshCw,
+  CalendarDays,
+  Download,
+} from 'lucide-react'
+import { Dialog, message, request } from './common'
+import { Leaderboard, RoundTable } from './scoreview'
+import { project, standings, validScore } from '../scoring'
+import { localDay, normalizedRecord, validDay } from '../records'
+import { PairScoreDevice, useAccess } from './family'
+
+const prefix = 'shelf.score.v1.'
+function localList() {
+  const result = []
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(prefix)) continue
+    let book
+    try {
+      book = JSON.parse(localStorage.getItem(key))
+    } catch {
+      continue
+    }
+    if (!book) continue
+    const gameId = key === prefix + 'general' ? '' : key.slice(prefix.length)
+    for (const b of [book.active, ...(book.archive || [])]) {
+      if (!b?.finished) continue
+      const { values, round } = project(b)
+      result.push({ ...normalizedRecord(b, gameId), values, round, editable: true, storage: key })
+    }
+  }
+  return result
+}
+function updateLocal(row, changes, notify) {
+  const { storage, gameId, id } = row
+  const book = JSON.parse(localStorage.getItem(storage))
+  const same = (b) => b?.finished && normalizedRecord(b, gameId).id === id
+  const apply = (b) => (changes ? { ...b, ...changes, id, savedOn: localDay() } : null)
+  if (same(book.active)) book.active = apply(book.active)
+  else {
+    const i = book.archive.findIndex(same)
+    if (i < 0) throw Error('该记录已改变，请刷新战绩。')
+    if (changes) book.archive[i] = apply(book.archive[i])
+    else book.archive.splice(i, 1)
+  }
+  localStorage.setItem(storage, JSON.stringify(book))
+  notify?.(storage, book)
+}
+function ranks(row) {
+  return standings(row.names, row.values, row.rules.win)
+}
+function winners(row) {
+  return ranks(row).filter((r) => r.rank === 1)
+}
+function summarize(rows) {
+  const stats = new Map()
+  rows.forEach((row) =>
+    ranks(row).forEach((p) => {
+      const item = stats.get(p.name) || { name: p.name, plays: 0, wins: 0 }
+      item.plays++
+      if (p.rank === 1) item.wins++
+      stats.set(item.name, item)
+    }),
+  )
+  return [...stats.values()].sort((a, b) => b.wins - a.wins || b.plays - a.plays)
+}
+function EditRecord({ row, save, cancel, busy }) {
+  const [warn, tell] = useState('')
+  function submit(e) {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const names = form.getAll('name').map((s) => s.trim())
+    const rounds = row.rounds.map((line, i) => line.map((_, j) => Number(form.get(i + '-' + j))))
+    const playedOn = form.get('playedOn')
+    if (
+      !validDay(playedOn) ||
+      names.some((n) => !n) ||
+      new Set(names).size !== names.length ||
+      rounds.some((a) => !a.every(validScore))
+    )
+      return tell('请检查日期、昵称和得分，昵称不能重复。')
+    save({ names, rounds, playedOn, note: form.get('note').trim() })
+  }
+  return (
+    <form onSubmit={submit} className="edit-record">
+      <label>
+        对局日期
+        <input type="date" name="playedOn" required defaultValue={row.playedOn} />
+      </label>
+      <label>
+        聚会笔记
+        <textarea
+          name="note"
+          maxLength="500"
+          placeholder="这局有什么值得记住的事？"
+          defaultValue={row.note}
+        />
+      </label>
+      <div className="round-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>玩家</th>
+              {row.names.map((n, i) => (
+                <th key={i}>
+                  <input
+                    name="name"
+                    required
+                    maxLength={24}
+                    aria-label={'玩家 ' + (i + 1)}
+                    defaultValue={n}
+                  />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {row.rounds.map((line, i) => (
+              <tr key={i}>
+                <th>第 {i + 1} 轮</th>
+                {line.map((v, j) => (
+                  <td key={j}>
+                    <input
+                      type="number"
+                      required
+                      min="-999999"
+                      max="999999"
+                      defaultValue={v}
+                      name={i + '-' + j}
+                      aria-label={row.names[j] + ' 第 ' + (i + 1) + ' 轮'}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {warn && <small className="red">{warn}</small>}
+      <div className="actions">
+        <button type="button" onClick={cancel} className="outline">
+          取消
+        </button>
+        <button disabled={busy} className="primary">
+          保存战绩
+        </button>
+      </div>
+    </form>
+  )
+}
+export function HistoryDialog({ close, offline = false, game, notify }) {
+  const [family, switchTo] = useState(false)
+  const [rows, setRows] = useState([])
+  const [day, date] = useState(''),
+    [title, select] = useState(game?.name || ''),
+    [person, filter] = useState('')
+  const [row, view] = useState(null),
+    [mode, change] = useState(''),
+    [error, warn] = useState(''),
+    [busy, wait] = useState(false)
+  const [refresh, reload] = useState(0)
+  const access = useAccess(offline)
+  const [notice, tell] = useState('')
+  const reset = () => {
+    date('')
+    select('')
+    filter('')
+  }
+  const back = () => {
+    change('')
+    view(null)
+    warn('')
+  }
+  useEffect(() => {
+    let live = true
+    setRows([])
+    back()
+    async function load() {
+      try {
+        const items = family ? (access ? await request('records') : []) : localList()
+        if (live)
+          setRows(
+            items.sort(
+              (a, b) =>
+                b.playedOn.localeCompare(a.playedOn) ||
+                (b.finishedAt || b.started) - (a.finishedAt || a.started),
+            ),
+          )
+      } catch (e) {
+        if (live) warn(message(e))
+      }
+    }
+    load()
+    return () => {
+      live = false
+    }
+  }, [family, family && access, refresh])
+  async function run(fn) {
+    wait(true)
+    warn('')
+    tell('')
+    try {
+      await fn()
+    } catch (e) {
+      warn(message(e))
+    } finally {
+      wait(false)
+    }
+  }
+  const matches = rows.filter(
+    (r) =>
+      (!day || r.playedOn === day) &&
+      (!title || r.title === title || (game?.name === title && game.id === r.gameId)) &&
+      (!person || r.names.includes(person)),
+  )
+  const stats = summarize(matches)
+  const names = [...new Set(rows.flatMap((r) => r.names))]
+  const games = [...new Set([...(game ? [game.name] : []), ...rows.map((r) => r.title)])]
+  function updated(text) {
+    back()
+    tell(text)
+    reload((n) => n + 1)
+  }
+  const save = (changes) =>
+    run(async () => {
+      if (family) {
+        if (changes) await request('records', { record: { ...row, ...changes }, version: row.version })
+        else await request('records/' + row.id, { version: row.version }, 'DELETE')
+      } else updateLocal(row, changes, notify)
+      updated(changes ? '已更新战绩' : '已删除这场战绩')
+    })
+  const share = () =>
+    run(async () => {
+      const existing =
+        mode === 'replace' ? row.replacing : (await request('records')).find((d) => d.id === row.id)
+      if (existing && !existing.editable) throw Error('此战绩已由其他设备保存。')
+      if (existing && mode !== 'replace') {
+        view({ ...row, replacing: existing })
+        change('replace')
+        return
+      }
+      await request('records', { record: row, version: existing?.version })
+      updated('已保存到家庭战绩')
+      switchTo(true)
+    })
+  const download = () =>
+    run(async () => {
+      const list = []
+      for (const match of matches) list.push(family ? await request('records/' + match.id) : match)
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify({ exportedOn: localDay(), matches: list }, null, 2)], {
+          type: 'application/json',
+        }),
+      )
+      const a = document.createElement('a')
+      a.href = url
+      a.download = '桌游战绩-' + localDay() + '.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+    })
+  return (
+    <Dialog title={row ? row.title : '对局战绩'} onClose={close} wide kind="history-dialog">
+      {row ? (
+        <>
+          <div className="history-back">
+            <button onClick={back}>
+              <ArrowLeft />
+              返回战绩
+            </button>
+            <small>
+              {row.playedOn} · {row.author || '本机记录'}
+            </small>
+          </div>
+          {mode === 'edit' ? (
+            <EditRecord row={row} cancel={() => change('')} busy={busy} save={save} />
+          ) : (
+            <>
+              {row.note && <p className="match-note">{row.note}</p>}
+              <Leaderboard snapshot={project(row)} />
+              <RoundTable board={row} />
+              <small>
+                {row.finishedAt
+                  ? '结束于 ' + new Date(row.finishedAt).toLocaleString('zh-CN')
+                  : '旧版记录，初始日期取自开局时间'}
+                {row.savedOn ? ' · 最近保存 ' + row.savedOn : ''}
+              </small>
+              {mode === 'delete' || mode === 'replace' ? (
+                <>
+                  <p>
+                    {mode === 'delete'
+                      ? '确定删除这条' + (family ? '家庭' : '本机') + '战绩？无法撤销。'
+                      : '已有这场对局。要用当前本机版本覆盖家庭记录吗？'}
+                  </p>
+                  <div className="actions">
+                    <button className="outline" onClick={() => change('')}>
+                      取消
+                    </button>
+                    <button
+                      disabled={busy}
+                      className="danger"
+                      onClick={() => (mode === 'delete' ? save(null) : share())}
+                    >
+                      {mode === 'delete' ? '确认删除' : '确认覆盖'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="actions">
+                  {row.editable && (
+                    <>
+                      <button className="red" onClick={() => change('delete')}>
+                        <Trash2 />
+                        删除
+                      </button>
+                      <button className="outline" onClick={() => change('edit')}>
+                        <PenLine />
+                        编辑战绩
+                      </button>
+                    </>
+                  )}
+                  {!family && access && (
+                    <button disabled={busy} className="primary" onClick={share}>
+                      <CloudUpload />
+                      保存到家庭
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="history-tools">
+            <div>
+              {!offline && (
+                <>
+                  <button
+                    className={!family ? 'picked' : ''}
+                    onClick={() => {
+                      switchTo(false)
+                      tell('')
+                    }}
+                  >
+                    本机战绩
+                  </button>
+                  <button
+                    className={family ? 'picked' : ''}
+                    onClick={() => {
+                      switchTo(true)
+                      tell('')
+                    }}
+                  >
+                    家庭战绩
+                  </button>
+                </>
+              )}
+            </div>
+            <button
+              className="icon"
+              title="刷新战绩"
+              aria-label="刷新战绩"
+              onClick={() => reload((n) => n + 1)}
+            >
+              <RefreshCw />
+            </button>
+            <button
+              aria-label="导出筛选结果"
+              title="导出筛选结果"
+              className="icon"
+              disabled={busy || !matches.length}
+              onClick={download}
+            >
+              <Download />
+            </button>
+          </div>
+          {family && !access ? (
+            <PairScoreDevice />
+          ) : (
+            <>
+              <div className="history-filters">
+                <select aria-label="战绩游戏" value={title} onChange={(e) => select(e.target.value)}>
+                  <option value="">全部游戏</option>
+                  {games.map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+                <select aria-label="战绩玩家" value={person} onChange={(e) => filter(e.target.value)}>
+                  <option value="">全部玩家</option>
+                  {names.map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+                <input
+                  aria-label="战绩日期"
+                  type="date"
+                  value={day}
+                  onChange={(e) => date(e.target.value)}
+                />
+                <button className="score-link" onClick={reset}>
+                  重置
+                </button>
+              </div>
+              {notice && <p className="score-tip">{notice}</p>}
+              {matches.length ? (
+                <>
+                  <div className="match-stats">
+                    <div>
+                      <Trophy />
+                      <b>{matches.length} 场对局</b>
+                      <span> · {stats.length} 位玩家</span>
+                    </div>
+                    <div className="match-leaders">
+                      {stats.slice(0, 3).map((p) => (
+                        <div key={p.name}>
+                          <b>{p.name}</b>
+                          <small>
+                            {p.plays} 场 · {p.wins} 胜
+                          </small>
+                        </div>
+                      ))}
+                    </div>
+                    <details>
+                      <summary>全部玩家胜率 · 并列第一计胜</summary>
+                      {stats.map((p) => (
+                        <div className="win-item" key={p.name}>
+                          <b>{p.name}</b>
+                          <span>
+                            {p.plays} 场 · {p.wins} 胜
+                          </span>
+                          <strong>{Math.round((100 * p.wins) / p.plays)}%</strong>
+                        </div>
+                      ))}
+                    </details>
+                  </div>
+                  {matches.map((m, i) => {
+                    const best = winners(m)
+                    return (
+                      <React.Fragment key={m.id}>
+                        {matches[i - 1]?.playedOn !== m.playedOn && (
+                          <h4 className="match-day">
+                            <CalendarDays />
+                            {m.playedOn}
+                          </h4>
+                        )}
+                        <button
+                          className="match-summary"
+                          disabled={busy}
+                          onClick={() =>
+                            run(async () => view(family ? await request('records/' + m.id) : m))
+                          }
+                        >
+                          <span>
+                            <b>{m.title}</b>
+                            <small>
+                              {m.names.length} 人 · {m.round} 轮{m.author ? ' · ' + m.author : ''}
+                              {!m.finishedAt ? ' · 按开局日' : ''}
+                            </small>
+                          </span>
+                          <span>
+                            <b>{best.map((p) => p.name).join('、')}</b>
+                            <small>
+                              {best.length > 1 ? '并列第一 · ' : ''}
+                              {best[0].total} 分
+                            </small>
+                          </span>
+                          <ChevronRight />
+                        </button>
+                      </React.Fragment>
+                    )
+                  })}
+                </>
+              ) : (
+                <div className="history-empty">
+                  <CalendarDays />
+                  <h3>{rows.length ? '没有符合条件的对局' : '还没有战绩'}</h3>
+                  <small>
+                    {rows.length
+                      ? '试试重置筛选条件。'
+                      : family
+                        ? '在结束对局时选择同时保存到家庭，或从本机战绩中提交。'
+                        : '结束对局后，成绩会自动按当天日期保存到这里。'}
+                  </small>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </Dialog>
+  )
+}

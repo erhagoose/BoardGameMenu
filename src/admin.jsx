@@ -1,3 +1,5 @@
+import { Devices } from './family'
+import { ShieldCheck } from 'lucide-react'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Plus,
@@ -53,6 +55,8 @@ export function Account({ data, close, done, add }) {
   const { admin, setup, local, demo } = data
   const label = change ? '修改家庭密码' : setup ? '设置管理员密码' : '管理员登录'
   const input = useRef()
+  const [devices, manage] = useState(false)
+  if (devices && admin) return <Devices close={close} />
   if (!admin || change)
     return (
       <Dialog title={label} onClose={close}>
@@ -156,6 +160,11 @@ export function Account({ data, close, done, add }) {
       ) : (
         <>
           <div className="menu">
+            <button onClick={() => manage(true)}>
+              <ShieldCheck />
+              计分设备
+              <ChevronRight />
+            </button>
             <button onClick={add}>
               <Plus />
               添加桌游

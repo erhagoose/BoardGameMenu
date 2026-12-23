@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Calculator,
+  History,
   LibraryBig,
   Heart,
   Cast,
@@ -44,6 +45,8 @@ import { Television, CastDialog, useController } from './tv'
 import { Scoreboard } from './scoreboard'
 import './style.css'
 import './score.css'
+import './history.css'
+import { HistoryDialog } from './history'
 
 function currentPage() {
   const url = new URL(location.href)
@@ -169,6 +172,13 @@ function Details({
           <Meta game={g} />
           <Rating game={g} expanded />
           {g.notes && <p>{g.notes}</p>}
+          {g.savedOn && (
+            <div>
+              <small>
+                {g.addedOn && '入库 ' + g.addedOn + ' · '}最近保存 {g.savedOn}
+              </small>
+            </div>
+          )}
           {g.bgg && (
             <small>
               资料来自{' '}
@@ -234,6 +244,10 @@ function Details({
             </button>
           )}
           <Favorite active={liked} toggle={toggleFav} label />
+          <button className="outline" onClick={() => change({ kind: 'history', game: g })}>
+            <History />
+            战绩
+          </button>
           <button className="primary" onClick={() => startScoring(g.id)}>
             <Calculator />
             计分板
@@ -434,6 +448,10 @@ function App() {
               <Calculator />
               计分板
             </button>
+            <button onClick={() => open('history')}>
+              <History />
+              战绩
+            </button>
           </nav>
           <div className="right">
             <SearchBar
@@ -599,6 +617,7 @@ function App() {
           <button onClick={() => open('about')}>数据来源与说明</button>
         </footer>
       </main>
+      {modal?.kind === 'history' && <HistoryDialog game={modal.game} close={close} />}
       {modal?.kind === 'filter' && (
         <Dialog title="筛选桌游" kind="filter-dialog" onClose={close}>
           <Filter {...filterProps} />
