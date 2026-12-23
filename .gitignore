@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+.DS_Store
+.playwright-cli/
+output/
+*.log
+.env
