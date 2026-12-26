@@ -288,11 +288,31 @@ app.put('/api/games/order', (req, res) => {
   set('shelfOrder', JSON.stringify(after))
   res.json({ ok: true })
 })
+// Change the loan independently of the game editor, which may have been open for a while.
+function changeLoan(req, res) {
+  const game = find(req.params.id)
+  if (!game) fail('未找到游戏', 404)
+  if (req.method === 'POST') {
+    if (game.loan) fail('这款桌游已借出，请先登记归还。', 409)
+    const playerId = str(req.body?.playerId, 36, true)
+    if (!db.prepare('SELECT 1 FROM players WHERE id=?').get(playerId)) fail('请重新选择借用人。', 404)
+    game.loan = { id: randomUUID(), playerId, borrowedOn: localDay() }
+  } else {
+    if (!game.loan || game.loan.id !== req.body?.loanId) fail('借出记录已变化，请刷新后重试。', 409)
+    delete game.loan
+  }
+  game.savedOn = localDay()
+  db.prepare('UPDATE games SET body=? WHERE id=?').run(JSON.stringify(game), game.id)
+  res.json(game)
+}
+app.post('/api/games/:id/loan', changeLoan)
+app.delete('/api/games/:id/loan', changeLoan)
 app.put('/api/games/:id', async (req, res) => {
   const g = await validate(req.body, req.params.id)
   const previous = find(g.id)
   if (!previous) fail('游戏已被删除', 404)
   if (previous.addedOn) g.addedOn = previous.addedOn
+  if (previous.loan) g.loan = previous.loan
   g.savedOn = localDay()
   distinct(g, all())
   db.exec('BEGIN')
@@ -307,6 +327,7 @@ app.put('/api/games/:id', async (req, res) => {
   res.json(g)
 })
 app.delete('/api/games/:id', (req, res) => {
+  if (find(req.params.id)?.loan) fail('这款桌游尚未归还，暂时不能删除。', 409)
   if (!db.prepare('DELETE FROM games WHERE id=?').run(req.params.id).changes) fail('未找到游戏', 404)
   res.json({ ok: true })
 })
@@ -342,6 +363,12 @@ app.post('/api/restore', async (req, res) => {
     })
     if (restored.some((r) => r.id === g.id)) fail('重复游戏编号')
     for (const k of ['addedOn', 'savedOn']) if (validDay(row[k])) g[k] = row[k]
+    if (row.loan != null) {
+      const { playerId, borrowedOn } = row.loan
+      if (!players?.some((p) => p.id === playerId) || !validDay(borrowedOn))
+        fail('《' + g.name + '》的借用人或借出日期无效。')
+      g.loan = { id: randomUUID(), playerId, borrowedOn }
+    }
     distinct(g, restored)
     restored.push(g)
   }

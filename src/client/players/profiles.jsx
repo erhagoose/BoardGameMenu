@@ -61,7 +61,7 @@ export function PlayerChoices({ choose, selected }) {
           key={p.id}
           type="button"
           aria-pressed={selected === p.name}
-          onClick={() => choose(p.name)}
+          onClick={() => choose(p.name, p.id)}
         >
           <Avatar player={p} />
           <b>{p.name}</b>

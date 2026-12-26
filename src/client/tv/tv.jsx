@@ -1,6 +1,7 @@
 import { useTVSound, SoundButton } from './tv-sound'
 import { ToolTV } from '../tools/table-tools'
 import { Profiles } from '../players/profiles'
+import { LoanInfo } from '../library/loan'
 import React, { useEffect, useRef, useState } from 'react'
 import { Cast, Expand, Monitor, ChevronLeft, ChevronRight, Minimize, X } from 'lucide-react'
 import {
@@ -473,6 +474,7 @@ export function Television() {
               <p>{detail.en !== detail.name && detail.en}</p>
               <Meta game={detail} />
               <Rating game={detail} expanded />
+              {detail.loan && <LoanInfo loan={detail.loan} />}
               <p>{detail.notes}</p>
               {!state && (
                 <div className="tv-actions">

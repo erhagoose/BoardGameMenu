@@ -41,6 +41,7 @@ import {
   message,
 } from './common'
 import { Shelf } from './library/shelf'
+import { LoanPanel } from './library/loan'
 import { inShelfOrder, moveVisible, selectGames, types, timeRanges } from '../shared/library'
 import { Account, Editor, Lookup } from './library/admin'
 import { Television, CastDialog, useController } from './tv/tv'
@@ -49,6 +50,7 @@ import './style.css'
 import './score/score.css'
 import './score/history.css'
 import './players/profiles.css'
+import './library/loan.css'
 import { HistoryDialog } from './score/history'
 
 function currentPage() {
@@ -58,7 +60,16 @@ function currentPage() {
     : null
 }
 
-const initial = { n: 0, sponsors: [], genres: [], limits: [], q: '', order: 'default', onlyFav: false }
+const initial = {
+  n: 0,
+  availability: '',
+  sponsors: [],
+  genres: [],
+  limits: [],
+  q: '',
+  order: 'default',
+  onlyFav: false,
+}
 const toggle = (items, item) =>
   items.includes(item) ? items.filter((i) => i !== item) : [...items, item]
 function Filter({ filters: f, patch, clear, games }) {
@@ -109,6 +120,26 @@ function Filter({ filters: f, patch, clear, games }) {
           </div>
         )}
       </section>
+      {(f.availability || games.some((g) => g.loan)) && (
+        <section>
+          <h4>
+            <LibraryBig />
+            在架状态
+          </h4>
+          <div className="counts">
+            {Object.entries({ '': '全部', in: '在架', out: '已借出' }).map(([value, label]) => (
+              <button
+                key={value}
+                aria-pressed={f.availability === value}
+                className={f.availability === value ? 'selected' : ''}
+                onClick={() => patch({ availability: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <SponsorFilter
         games={games}
         selected={f.sponsors}
@@ -163,6 +194,7 @@ function Details({
   random,
   reroll,
   remove,
+  done,
   close,
 }) {
   const [confirm, setConfirm] = useState(false)
@@ -201,6 +233,15 @@ function Details({
           )}
         </div>
       </div>
+      {!demo && (
+        <LoanPanel
+          key={g.loan?.id || 'in'}
+          game={g}
+          admin={data.admin}
+          manage={() => change({ kind: 'players' })}
+          done={done}
+        />
+      )}
       <div className="reviews">
         <h4>
           大家的评分 <small>{demo ? '示例数据' : g.ratings.length + ' 人'}</small>
@@ -251,7 +292,7 @@ function Details({
         </div>
       ) : (
         <div className="actions">
-          {data.admin && !demo && (
+          {data.admin && !demo && !g.loan && (
             <button className="icon red" aria-label="删除桌游" onClick={() => setConfirm(true)}>
               <Trash2 />
             </button>
@@ -386,8 +427,8 @@ function App() {
   const order = shared ? pending : localOrder
   const ordered = useMemo(() => inShelfOrder(games, order), [games, order])
   const results = useMemo(
-    () => selectGames(filters.order === 'default' ? ordered : games, filters, fav),
-    [games, ordered, filters, fav],
+    () => selectGames(filters.order === 'default' ? ordered : games, filters, fav, data?.players),
+    [games, ordered, filters, fav, data?.players],
   )
   async function move(from, to) {
     const after = moveVisible(ordered, results, from, to)
@@ -459,9 +500,10 @@ function App() {
     )
   const { admin, demo } = data
   const { onlyFav } = filters
+  const available = results.filter((g) => !g.loan)
   const choose = (id) => {
-    let options = results.filter((g) => g.id !== id)
-    if (!options.length) options = results
+    let options = available.filter((g) => g.id !== id)
+    if (!options.length) options = available
     if (options.length)
       show({ kind: 'detail', random: true, id: options[Math.floor(Math.random() * options.length)].id })
   }
@@ -484,11 +526,19 @@ function App() {
   }
   const filtered = !!(
     filters.n ||
+    filters.availability ||
     filters.sponsors.length ||
     filters.genres.length ||
     filters.limits.length ||
     filters.q
   )
+  function resultTitle() {
+    if (filters.availability === 'out') return '已借出'
+    if (filters.availability === 'in') return '在架桌游'
+    if (onlyFav) return '已收藏'
+    if (filters.n) return filters.n + (available.length === results.length ? ' 人可玩' : ' 人桌游')
+    return filtered ? '筛选结果' : '全部桌游'
+  }
   const tab = (b, label, icon) => (
     <button className={onlyFav === b ? 'current' : ''} onClick={() => set({ ...initial, onlyFav: b })}>
       {icon}
@@ -515,7 +565,7 @@ function App() {
           <div className="right">
             <SearchBar
               inputRef={input}
-              placeholder="搜桌游或赞助人"
+              placeholder="搜桌游或玩家"
               value={filters.q}
               onChange={(q) => patch({ q })}
             />
@@ -567,9 +617,9 @@ function App() {
                 </>
               )}
             </p>
-            <button className="yellow" disabled={!results.length} onClick={() => choose()}>
+            <button className="yellow" disabled={!available.length} onClick={() => choose()}>
               <Dices />
-              随机选一款
+              {results.length && !available.length ? '暂无在架桌游' : '随机选一款'}
             </button>
           </div>
         </div>
@@ -580,13 +630,7 @@ function App() {
           <div className="shelf">
             <div className="toolbar">
               <h2>
-                {onlyFav
-                  ? '已收藏'
-                  : filters.n
-                    ? filters.n + ' 人可玩'
-                    : filtered
-                      ? '筛选结果'
-                      : '全部桌游'}
+                {resultTitle()}
                 <span>{results.length}</span>
               </h2>
               {demo && !onlyFav && (
@@ -777,7 +821,8 @@ function App() {
           liked={fav.includes(detail.id)}
           toggleFav={() => changeFav(detail.id)}
           change={show}
-          random={modal.random && results.length > 1}
+          random={modal.random && !detail.loan && available.length > 1}
+          done={done}
           reroll={() => choose(detail.id)}
           remove={async () => {
             await request('games/' + detail.id, {}, 'DELETE')

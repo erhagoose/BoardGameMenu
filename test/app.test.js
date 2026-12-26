@@ -61,6 +61,17 @@ test('joint filters, score averages and open ranges', () => {
   assert.deepEqual(stats({ ratings: [] }), { like: null })
   assert.deepEqual(stats({ ratings: [{ like: 3, replay: 0 }] }), { like: '3.0' })
 })
+test('availability combines with player search, party size and favorites', () => {
+  const f = { n: 4, genres: [], limits: [], q: '' }
+  const a = { ...gameData(13), id: 'a' }
+  const b = { ...gameData(148228), id: 'b', loan: { playerId: 'p' } }
+  const games = [a, b]
+  assert.deepEqual(selectGames(games, f, []), games)
+  assert.deepEqual(selectGames(games, { ...f, availability: 'in' }, []), [a])
+  assert.deepEqual(selectGames(games, { ...f, availability: 'out' }, []), [b])
+  assert.deepEqual(selectGames(games, { ...f, q: '小青' }, [], [{ id: 'p', name: '小青' }]), [b])
+  assert.deepEqual(selectGames(games, { ...f, availability: 'out', onlyFav: true }, ['a']), [])
+})
 test('rating order compares unrounded averages and ranks unrated games last', () => {
   const games = [[], [4], [...Array(10).fill(4), 4.5]].map((scores) => ({
     ratings: scores.map((like) => ({ like })),
@@ -223,6 +234,8 @@ test('isolated LAN service', async (t) => {
     await api('games', {}, 401)
     await api('games/order', { before: [], after: [] }, 401, 'PUT')
     await api('games/no', {}, 401, 'DELETE')
+    await api('games/no/loan', { playerId: 'p' }, 401)
+    await api('games/no/loan', {}, 401, 'DELETE')
     await api('search?q=abc', null, 401)
     await api('backup', null, 401)
     await api('records', null, 403)
@@ -279,6 +292,44 @@ test('isolated LAN service', async (t) => {
     await api('restore', { ...backup, games: [...backup.games, { max: -1 }] }, 400)
     assert.equal((await api('library')).games[0].minutes, 85)
   })
+  await t.test(
+    'loans survive edits, player changes and backup, and require the current loan to return',
+    async () => {
+      const path = 'games/' + id
+      const lend = path + '/loan'
+      const player = await api('players', { name: '借用人' }, 201)
+      const borrower = { playerId: player.id }
+      const before = (await api('library')).games[0]
+      await api(lend, {}, 400)
+      await api(lend, { playerId: 'missing' }, 404)
+      const { loan } = await api(lend, borrower)
+      assert.equal(loan.borrowedOn, localDay())
+      assert.equal(loan.playerId, player.id)
+      await api(lend, borrower, 409)
+      await api(path, {}, 409, 'DELETE')
+      await api('players/' + player.id, {}, 409, 'DELETE')
+      await api('players/' + player.id, { name: '新昵称' }, 200, 'PUT')
+      const edited = await api(path, before, 200, 'PUT')
+      assert.deepEqual(edited.loan, loan)
+      const saved = await api('backup')
+      assert.deepEqual(saved.games[0].loan, loan)
+      const invalid = structuredClone(saved)
+      invalid.games[0].loan.borrowedOn = '2025-02-29'
+      await api('restore', invalid, 400)
+      await api('restore', { ...saved, players: backup.players }, 400)
+      await api(lend, { loanId: loan.id }, 200, 'DELETE')
+      assert.ok(!(await api(path, edited, 200, 'PUT')).loan)
+      await api('restore', saved)
+      const library = await api('library')
+      const restored = library.games[0].loan
+      assert.equal(restored.borrowedOn, loan.borrowedOn)
+      assert.equal(library.players.find((p) => p.id === restored.playerId).name, '新昵称')
+      await api(lend, { loanId: loan.id }, 409, 'DELETE')
+      await api(lend, { loanId: restored.id }, 200, 'DELETE')
+      await api('players/' + player.id, {}, 200, 'DELETE')
+      assert.ok(!(await api('library')).games[0].loan)
+    },
+  )
   await t.test('rating endpoints enforce ten half-star steps and restore old decimals', async () => {
     const game = (await api('library')).games[0]
     const save = (ratings, status = 200) => api('games/' + id, { ...game, ratings }, status, 'PUT')

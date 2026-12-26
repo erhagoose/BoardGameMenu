@@ -1,0 +1,88 @@
+.loan-badge {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #814514;
+  color: #fff8e9;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 4px #47220b22;
+}
+.card:has(.loan-badge) .box {
+  opacity: 0.62;
+}
+.list .loan-badge {
+  left: 5px;
+  top: 5px;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.loan-panel,
+.loan-panel > b,
+.loan-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loan-panel {
+  justify-content: space-between;
+  background: #f1f7f2;
+  color: var(--green);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-top: 16px;
+}
+.loan-dialog .player-choices {
+  max-height: 42vh;
+}
+.loan-panel.out {
+  background: #fff4df;
+  color: #794314;
+}
+.loan-panel button {
+  flex: none;
+  height: 36px;
+  font-size: 14px;
+  padding: 0 12px;
+}
+.loan-info {
+  overflow-wrap: anywhere;
+}
+.loan-info small {
+  display: block;
+  color: inherit;
+}
+.tv .loan-badge {
+  top: 1.2vh;
+  left: 0.8vw;
+  font-size: 1.2vw;
+  padding: 0.3vh 0.6vw;
+}
+.tvDetail .loan-info {
+  font-size: 1.55vw;
+  color: #ffda89;
+  gap: 0.7em;
+}
+.tvDetail .loan-info .portrait {
+  width: 2.3em;
+  height: 2.3em;
+}
+.tvDetail:has(.loan-info) p {
+  max-height: 19vh;
+}
+@media (max-width: 480px) {
+  .loan-panel {
+    padding: 9px;
+  }
+  .loan-info {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .loan-panel button {
+    padding: 0 9px;
+    gap: 4px;
+  }
+}

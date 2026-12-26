@@ -86,6 +86,7 @@ export function installPlayers(app, { db, all, fail, str, requireAdmin }) {
 
   function updateReferences(id, name) {
     for (const game of all()) {
+      if (!name && game.loan?.playerId === id) fail('请先登记归还《' + game.name + '》。', 409)
       let changed = false
       if (game.sponsorId === id) {
         if (!name) fail('请先在对应桌游中更换或清空赞助人。', 409)

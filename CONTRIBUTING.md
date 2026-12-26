@@ -60,6 +60,7 @@ npm run dev
 | POST /api/players、PUT 或 DELETE /api/players/:id | 管理员新增、编辑或删除玩家。玩家列表随 /api/library 返回 |
 | GET /api/avatars/:revision | 读取本机压缩的玩家头像 |
 | POST /api/games、PUT 或 DELETE /api/games/:id | 新增、修改、删除 |
+| POST 或 DELETE /api/games/:id/loan | 管理员用 `playerId` 登记借出，用当前 `loanId` 确认归还 |
 | PUT /api/games/order | 保存藏库默认顺序 |
 | GET /api/backup、POST /api/restore | 下载与事务恢复 |
 | GET /api/scorers/me、POST /api/scorers/request | 查询身份和申请授权 |

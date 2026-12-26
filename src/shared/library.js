@@ -15,15 +15,21 @@ export const clean = (s) =>
     .normalize('NFKD')
     .replace(/[\s\p{P}\p{M}]/gu, '')
 export const timeRanges = ['30 分钟以内', '31–60 分钟', '61–90 分钟', '90 分钟以上']
-export function selectGames(all, filters, favorites) {
+export function selectGames(all, filters, favorites, profiles = []) {
   const { q, n, genres, limits, sponsors = [], order, onlyFav } = filters
   const query = clean(q)
+  const borrowers = new Set(
+    query ? profiles.filter((p) => clean(p.name).includes(query)).map((p) => p.id) : [],
+  )
   let result = all.filter(
     (g) =>
+      (filters.availability !== 'in' || !g.loan) &&
+      (filters.availability !== 'out' || !!g.loan) &&
       (!onlyFav || favorites.includes(g.id)) &&
       (!query ||
         clean([g.name, g.en, g.alias].join(' ')).includes(query) ||
-        clean(g.sponsor || '').includes(query)) &&
+        clean(g.sponsor || '').includes(query) ||
+        borrowers.has(g.loan?.playerId)) &&
       (!n || (g.min <= n && g.max >= n)) &&
       (!sponsors.length || sponsors.includes(g.sponsorId || g.sponsor || '')) &&
       (!genres.length || genres.includes(g.type)) &&

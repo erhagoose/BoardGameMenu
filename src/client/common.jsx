@@ -212,7 +212,10 @@ export function Favorite({ active, toggle, label = false }) {
 export function Card({ game, onOpen, liked, toggle }) {
   return (
     <article className="card" data-game={game.id}>
-      <Cover game={game}>{toggle && <Favorite active={liked} toggle={toggle} />}</Cover>
+      <Cover game={game}>
+        {game.loan && <span className="loan-badge">已借出</span>}
+        {toggle && <Favorite active={liked} toggle={toggle} />}
+      </Cover>
       <div className="info">
         <div className="titleline">
           <h3>

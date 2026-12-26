@@ -13,6 +13,14 @@ export function PlayerAdmin({ games, close, refresh }) {
     [notice, tell] = useState('')
   const file = useRef()
   const count = (p) => games.filter((g) => g.sponsorId === p.id).length
+  const loans = new Map()
+  for (const g of games) {
+    if (!g.loan) continue
+    const id = g.loan.playerId
+    if (!loans.has(id)) loans.set(id, [])
+    loans.get(id).push(g.name)
+  }
+  const outstanding = loans.get(editing?.id) || []
   function select(p) {
     edit(p)
     setPhoto(undefined)
@@ -62,7 +70,7 @@ export function PlayerAdmin({ games, close, refresh }) {
     >
       {!editing ? (
         <>
-          <p>给常来的朋友建一份档案。桌游赞助、计分和电视投屏共用头像和昵称，局域网访客可见。</p>
+          <p>给常来的朋友建一份档案。赞助、借用、评分和计分共用头像和昵称，局域网访客可见。</p>
           <div className="people-bar">
             <b>
               <Users />
@@ -83,7 +91,10 @@ export function PlayerAdmin({ games, close, refresh }) {
             >
               <Avatar player={p} />
               <b>{p.name}</b>
-              <small>{count(p) ? '赞助 ' + count(p) + ' 款' : '未赞助'}</small>
+              <small>
+                {count(p) ? '赞助 ' + count(p) + ' 款' : '未赞助'}
+                {loans.has(p.id) && <> · 借用 {loans.get(p.id).length} 款</>}
+              </small>
               <PenLine />
             </button>
           ))}
@@ -152,12 +163,19 @@ export function PlayerAdmin({ games, close, refresh }) {
                   改名将同步到 {count(editing)} 款桌游。删除档案前，请先更换或清空这些桌游的赞助人。
                 </small>
               )}
+              {editing.id && outstanding.length > 0 && (
+                <p>
+                  尚未归还
+                  {outstanding.map((name) => '《' + name + '》').join('、')}
+                  。请先在桌游详情中登记归还，再删除玩家。
+                </p>
+              )}
               <div className="actions">
                 {editing.id && (
                   <button
                     type="button"
                     className="red"
-                    disabled={busy || !!count(editing)}
+                    disabled={busy || !!count(editing) || !!outstanding.length}
                     onClick={() => remove(true)}
                   >
                     <Trash2 />
